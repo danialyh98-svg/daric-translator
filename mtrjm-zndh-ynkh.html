@@ -1,0 +1,1618 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head><meta name="mrbd-web-app-capable" content="yes">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script id="hatch-space-target">
+    (() => {
+      const params = new URLSearchParams(location.hash.slice(1));
+      const root = document.documentElement;
+      const target = params.get("hatch_target");
+      if (target === "tv" || target === "charm" || target === "display_glasses") root.dataset.hatchTarget = target;
+      const widget = params.get("hatch_view") === "widget";
+      root.dataset.hatchView = widget ? "widget" : "app";
+      if (widget) {
+        root.dataset.hatchWidget = params.get("hatch_widget") || "default";
+        root.dataset.hatchInstance = params.get("hatch_instance") || "";
+        const sizes = ["small", "medium", "large", "watch", "watch_round"];
+        root.dataset.hatchSize = sizes.includes(params.get("hatch_size")) ? params.get("hatch_size") : "small";
+        const style = document.createElement("style");
+        style.textContent = 'html[data-hatch-view="widget"], html[data-hatch-view="widget"] body { background: transparent; }';
+        document.head.prepend(style);
+      }
+    })();
+  </script>
+<meta name="color-scheme" content="light dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="مترجم عینک">
+<meta name="theme-color" content="#070b12">
+<link rel="icon" href="data:,">
+<title>مترجم زنده عینک</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://translate.googleapis.com">
+<link rel="preconnect" href="https://clients5.google.com">
+<link rel="preconnect" href="https://api.mymemory.translated.net">
+<link rel="preconnect" href="https://lingva.lunar.icu">
+<link rel="preconnect" href="https://translate.plausibility.cloud">
+<link rel="preconnect" href="https://lingva.ml">
+<link rel="preconnect" href="https://translate.adminforge.de">
+<link rel="preconnect" href="https://translate.argosopentech.com">
+<link rel="preconnect" href="https://lt.vern.cc">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<style>
+:root{
+  --bg:#070b12; --bg2:#0b1220; --card:#101a2c; --card2:#16233a; --line:#22345a;
+  --text:#f2f6ff; --muted:#9db1d1; --accent:#2dd4bf; --accent2:#38bdf8; --danger:#fb7185;
+  --warn:#fbbf24; --radius:20px; --shadow:0 18px 50px rgba(0,0,0,.45);
+}
+@media (prefers-color-scheme: light){
+  :root{--bg:#eef2f8;--bg2:#e2eaf6;--card:#ffffff;--card2:#f4f8ff;--line:#c9d6ee;
+  --text:#0b1626;--muted:#52698c;--accent:#0d9488;--accent2:#0284c7;--shadow:0 14px 36px rgba(30,60,110,.14);}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Vazirmatn",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+  background:
+    radial-gradient(900px 500px at 85% -10%, rgba(45,212,191,.16), transparent 60%),
+    radial-gradient(800px 500px at 0% 0%, rgba(56,189,248,.14), transparent 55%),
+    linear-gradient(180deg,var(--bg2),var(--bg));
+  color:var(--text); min-height:100dvh;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+button,input,textarea,select{font:inherit;color:inherit}
+button{min-height:44px;cursor:pointer;border:0}
+.wrap{max-width:880px;margin:0 auto;padding:14px 14px 40px}
+.topbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 2px 12px}
+.brand{font-weight:900;font-size:1.25rem;letter-spacing:-.02em}
+.brand span{color:var(--accent)}
+.pills{margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);
+  border-radius:999px;padding:6px 12px;font-size:.8rem;color:var(--muted);min-height:36px}
+.pill b{color:var(--text);font-variant-numeric:tabular-nums}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--warn);flex:none}
+.dot.on{background:var(--accent);box-shadow:0 0 0 4px rgba(45,212,191,.18)}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:var(--card);border:1px solid var(--line);
+  border-radius:18px;padding:6px;margin-bottom:14px;box-shadow:var(--shadow)}
+.tabs button{background:transparent;color:var(--muted);border-radius:13px;font-weight:700;font-size:.92rem;padding:10px 4px}
+.tabs button.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#04211c}
+@media (prefers-color-scheme: light){.tabs button.active{color:#fff}}
+.panel{display:none}
+.panel.active{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Live stage = preview of the glasses display: black, caption bubble at the bottom, like Meta's own live captions */
+.stage{background:#000;border:1px solid #26262b;
+  border-radius:28px;padding:20px 18px 22px;box-shadow:var(--shadow);min-height:300px;
+  display:flex;flex-direction:column;justify-content:flex-end;gap:14px;overflow:hidden}
+.heard{direction:ltr;text-align:left;color:#9aa3b2;font-size:1rem;line-height:1.55;min-height:1.6em;word-break:break-word;margin-bottom:auto}
+.heard .live{color:#7dd3fc}
+.caption-bubble{background:rgba(43,43,47,.97);border-radius:26px;padding:18px 22px;
+  width:100%;max-width:640px;margin:0 auto;text-align:center;
+  box-shadow:0 10px 34px rgba(0,0,0,.55)}
+.subtitle{color:#fff;font-size:clamp(1.45rem,5.4vw,2.15rem);font-weight:700;line-height:1.65;word-break:break-word}
+.stage-hint{margin-top:10px}
+.subtitle.partial{opacity:.72}
+.subtitle .guess{opacity:.55;font-weight:500}
+.hint{color:var(--muted);font-size:.92rem;line-height:1.8}
+.microw{display:flex;align-items:center;gap:16px;margin:18px 2px 6px}
+.micbtn{position:relative;width:92px;height:92px;flex:none;border-radius:50%;
+  background:linear-gradient(145deg,var(--accent),var(--accent2));color:#04211c;
+  display:grid;place-items:center;box-shadow:0 14px 34px rgba(45,212,191,.35)}
+@media (prefers-color-scheme: light){.micbtn{color:#fff}}
+.micbtn svg{width:40px;height:40px}
+.micbtn.listening{background:linear-gradient(145deg,#fb7185,#f43f5e);color:#fff}
+.micbtn.listening::before,.micbtn.listening::after{content:"";position:absolute;inset:0;border-radius:50%;
+  border:2px solid rgba(251,113,133,.7);animation:ring 1.6s ease-out infinite}
+.micbtn.listening::after{animation-delay:.8s}
+@keyframes ring{from{transform:scale(1);opacity:.9}to{transform:scale(1.55);opacity:0}}
+.micmeta{flex:1;min-width:0}
+.micmeta .state{font-weight:800;font-size:1.05rem}
+.wave{display:flex;align-items:center;gap:3px;height:26px;margin-top:6px;direction:ltr}
+.wave i{width:4px;border-radius:3px;background:var(--accent);height:6px;opacity:.35}
+.listening-wave i{opacity:1;animation:bar .7s ease-in-out infinite alternate}
+@keyframes bar{from{height:5px}to{height:24px}}
+.sec-title{font-weight:800;margin:20px 2px 10px;font-size:1.02rem}
+.replies{display:grid;gap:10px}
+@media(min-width:640px){.replies{grid-template-columns:repeat(3,1fr)}}
+.reply{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;
+  text-align:right;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px;width:100%}
+.reply:active{transform:scale(.985)}
+.reply .de{direction:ltr;text-align:left;font-weight:700;font-size:1.02rem;line-height:1.5}
+.reply .fa{color:var(--muted);font-size:.92rem;line-height:1.7}
+.reply .acts{display:flex;gap:8px;margin-top:auto}
+.chipbtn{background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:999px;
+  padding:7px 14px;font-size:.85rem;font-weight:700;min-height:40px}
+.chipbtn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#04211c;border:0}
+@media (prefers-color-scheme: light){.chipbtn.primary{color:#fff}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+textarea{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:13px;
+  font-size:1.05rem;line-height:1.8;resize:vertical;min-height:104px;outline:none}
+textarea:focus{border-color:var(--accent)}
+textarea.ltr{direction:ltr;text-align:left}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card);border:1px solid var(--line);
+  border-radius:15px;padding:5px;margin-bottom:12px}
+.seg button{background:transparent;color:var(--muted);border-radius:11px;font-weight:700;padding:9px 4px}
+.seg button.active{background:var(--card2);color:var(--text);outline:1px solid var(--line)}
+.out{font-size:1.35rem;font-weight:700;line-height:1.8;min-height:2.2em;word-break:break-word}
+.out.ltr{direction:ltr;text-align:left}
+.chat{display:grid;gap:10px;margin-top:14px}
+.bubble{border-radius:18px;padding:12px 14px;line-height:1.75;max-width:92%}
+.bubble.me{justify-self:start;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#04211c}
+@media (prefers-color-scheme: light){.bubble.me{color:#fff}}
+.bubble.them{justify-self:end;background:var(--card);border:1px solid var(--line)}
+.bubble .src{opacity:.75;font-size:.88rem}
+.bubble .dst{font-weight:700;font-size:1.05rem}
+.bubble .dst.ltr,.bubble .src.ltr{direction:ltr;text-align:left}
+.cats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.cats button{background:var(--card);border:1px solid var(--line);color:var(--muted);border-radius:999px;
+  padding:8px 16px;font-weight:700;min-height:42px}
+.cats button.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#04211c;border:0}
+@media (prefers-color-scheme: light){.cats button.active{color:#fff}}
+.phrases{display:grid;gap:10px}
+@media(min-width:640px){.phrases{grid-template-columns:1fr 1fr}}
+.phrase{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;
+  text-align:right;width:100%;display:flex;flex-direction:column;gap:6px;box-shadow:var(--shadow)}
+.phrase:active{transform:scale(.985)}
+.phrase .fa{font-weight:800;line-height:1.7}
+.phrase .de{direction:ltr;text-align:left;color:var(--muted);line-height:1.55}
+.codebox{text-align:center;padding:8px 0 2px}
+.bigcode{font-size:3.4rem;font-weight:900;letter-spacing:.35em;direction:ltr;font-variant-numeric:tabular-nums;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.mono{direction:ltr;unicode-bidi:embed;background:var(--bg2);border:1px solid var(--line);border-radius:10px;
+  padding:2px 9px;font-family:ui-monospace,Menlo,monospace;font-size:.92em;word-break:break-all}
+ol.steps{line-height:2.05;padding-inline-start:1.3em;margin:8px 0}
+ol.steps li::marker{color:var(--accent);font-weight:800}
+.toast{position:fixed;inset-inline:0;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  display:flex;justify-content:center;pointer-events:none;z-index:50;padding:0 16px}
+.toast span{background:#0b1626;color:#fff;border:1px solid var(--line);border-radius:999px;padding:11px 20px;
+  font-weight:700;box-shadow:var(--shadow);opacity:0;transform:translateY(8px);transition:.25s}
+.toast.show span{opacity:1;transform:none}
+.err{color:var(--danger);font-weight:700;line-height:1.8}
+/* ---- Glasses: one simple screen, like Meta's own captions ----
+   Black is transparent on the lens. It starts listening by itself and
+   writes everything it hears: the German line as it is spoken, the Persian
+   under it and big in the dark bubble at the bottom. One button only:
+   pinch to start or stop. */
+#glasses{display:none}
+body.glasses-mode{background:#000;padding:0;overflow:hidden}
+body.glasses-mode .wrap,body.glasses-mode .toast{display:none}
+body.glasses-mode #glasses{display:grid;place-items:center;height:100dvh;background:#000}
+.g-square{width:min(100vw,100dvh,600px);height:min(100vw,100dvh,600px);background:#000;color:#fff;overflow:hidden}
+.g-screen{display:flex;height:100%;flex-direction:column;gap:2.4vmin;padding:4.4vmin 5.5vmin 4.6vmin}
+.g-top{display:flex;align-items:center;gap:2.2vmin;flex:none}
+.g-pill{display:inline-flex;align-items:center;gap:1.6vmin;background:rgba(43,43,47,.92);color:#fff;
+  border-radius:999px;padding:1.5vmin 3.4vmin;font-size:3.5vmin;font-weight:600;white-space:nowrap}
+.g-pill .g-dot{width:2vmin;height:2vmin;border-radius:50%;background:#fbbf24;flex:none}
+.g-pill .g-dot.on{background:#2dd4bf;box-shadow:0 0 0 1vmin rgba(45,212,191,.25)}
+#gConnPill{display:none}
+.g-wave{display:flex;align-items:center;gap:.9vmin;height:5vmin;direction:ltr;margin-inline-start:auto}
+.g-wave i{width:1.1vmin;border-radius:1vmin;background:#2dd4bf;height:1.4vmin;opacity:.3}
+.g-wave.on i{opacity:1;animation:gbar .7s ease-in-out infinite alternate}
+@keyframes gbar{from{height:1.2vmin}to{height:4.8vmin}}
+/* everything heard, line by line, stays on screen */
+.g-transcript{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;
+  gap:2.6vmin;padding:1vmin .5vmin}
+.g-transcript::before{content:"";margin-top:auto;flex:none}
+.g-transcript::-webkit-scrollbar{display:none}
+.g-empty{text-align:center;color:rgba(255,255,255,.55);font-size:4.2vmin;line-height:1.8;padding:0 4vmin}
+.g-line{flex:none;text-align:center;animation:gfade .25s ease}
+@keyframes gfade{from{opacity:0;transform:translateY(1.2vmin)}to{opacity:1;transform:none}}
+.g-line-de{direction:ltr;color:rgba(255,255,255,.58);font-size:3.9vmin;line-height:1.5;word-break:break-word}
+.g-line-fa{color:#fff;font-size:4.7vmin;font-weight:600;line-height:1.65;word-break:break-word}
+.g-line-fa:empty{display:none}
+.g-interim{display:none;flex:none;text-align:center}
+.g-interim .g-line-de{color:#8fd0ff;font-size:4.4vmin}
+.g-interim .g-line-fa{opacity:.75}
+/* current Persian subtitle, dark bubble at the bottom like Meta captions */
+.g-bubble{flex:none;background:rgba(43,43,47,.97);border-radius:5.5vmin;padding:4vmin 5.5vmin;text-align:center;
+  box-shadow:0 3vmin 9vmin rgba(0,0,0,.6)}
+.g-bubble.partial .g-fa{opacity:.78}
+.g-fa{color:#fff;font-size:7.2vmin;font-weight:700;line-height:1.6;word-break:break-word}
+.g-fa.sm{font-size:5.8vmin}
+.g-fa.xs{font-size:4.8vmin}
+.g-screen:focus{outline:none}
+.g-hint{flex:none;text-align:center;color:rgba(255,255,255,.5);font-size:3.2vmin;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap" id="phoneUI">
+  <div class="topbar">
+    <div class="brand">مترجم <span>زنده</span> عینک</div>
+    <div class="pills">
+      <span class="pill"><span class="dot" id="netDot"></span><span id="netState">آماده</span></span>
+      <span class="pill">تأخیر <b id="latency">—</b></span>
+      <span class="pill">موتور <b id="enginePill">۱۰ موتور خودکار</b></span>
+      <span class="pill">عینک <b id="glassPill">—</b></span>
+    </div>
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button class="active" data-tab="live">زنده</button>
+    <button data-tab="chat">متن و چت</button>
+    <button data-tab="phrases">جمله‌های آماده</button>
+    <button data-tab="glassesTab">عینک و نصب</button>
+  </nav>
+
+  <!-- LIVE -->
+  <section class="panel active" id="panel-live">
+    <div class="stage" aria-label="پیش‌نمایش نمایشگر عینک">
+      <div class="heard" id="heard" dir="ltr">…</div>
+      <div class="caption-bubble">
+        <div class="subtitle" id="subtitle">دکمه میکروفون رو بزن؛ زیرنویس فارسی مثل اپ متا، تو حباب پایین صفحه میاد.</div>
+      </div>
+    </div>
+    <div class="hint stage-hint" id="liveHint">ترجمه وسط جمله شروع می‌شه، منتظر تموم شدن جمله نمی‌مونه.</div>
+    <div class="microw">
+      <button class="micbtn" id="micBtn" aria-label="شروع یا توقف شنیدن">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+      </button>
+      <div class="micmeta">
+        <div class="state" id="micState">برای شنیدن آلمانی بزن</div>
+        <div class="wave" id="wave" aria-hidden="true"></div>
+        <div class="hint" id="micHint">اگه میکروفون تو سافاری کار نکرد، جمله آلمانی رو پایین تایپ کن.</div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <input id="typeDe" dir="ltr" placeholder="Deutschen Satz hier tippen…" autocomplete="off"
+        style="flex:1;min-width:200px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:12px 18px;outline:none;text-align:left">
+      <button class="chipbtn primary" id="typeGo" style="min-height:48px;padding:10px 22px">ترجمه کن</button>
+    </div>
+    <div class="sec-title">جواب‌های پیشنهادی — بزن تا بلند خونده بشه</div>
+    <div class="replies" id="replies"></div>
+  </section>
+
+  <!-- TEXT / CHAT -->
+  <section class="panel" id="panel-chat">
+    <div class="seg">
+      <button id="dirDeFa" class="active">آلمانی ← فارسی</button>
+      <button id="dirFaDe">فارسی ← آلمانی</button>
+    </div>
+    <div class="card">
+      <textarea id="chatIn" placeholder="متن آلمانی رو اینجا بچسبون…"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="chipbtn primary" id="chatGo">ترجمه کن</button>
+        <button class="chipbtn" id="chatPaste">چسبوندن از حافظه</button>
+        <button class="chipbtn" id="chatClear">پاک کن</button>
+      </div>
+      <div class="out" id="chatOut" style="margin-top:14px"></div>
+      <div class="row" id="chatActs" style="display:none">
+        <button class="chipbtn" id="chatCopy">کپی ترجمه</button>
+        <button class="chipbtn" id="chatSpeak">بلند بخون</button>
+        <button class="chipbtn" id="chatToGlass">بفرست رو عینک</button>
+      </div>
+    </div>
+    <div class="sec-title">گفت‌وگو</div>
+    <div class="chat" id="chatLog"><div class="hint">هر ترجمه‌ای اینجا میاد تا جواب آماده رو برگردونی تو واتس‌اپ.</div></div>
+  </section>
+
+  <!-- PHRASES -->
+  <section class="panel" id="panel-phrases">
+    <div class="cats" id="cats"></div>
+    <div class="phrases" id="phraseGrid"></div>
+    <p class="hint" style="margin-top:12px">روی هر جمله بزن: آلمانی‌ش بلند خونده می‌شه، کپی می‌شه و رو عینک هم میاد. این جمله‌ها بدون اینترنت هم کار می‌کنن.</p>
+  </section>
+
+  <!-- GLASSES / INSTALL -->
+  <section class="panel" id="panel-glassesTab">
+    <div class="card codebox">
+      <div class="hint">کد اتصال عینک</div>
+      <div class="bigcode" id="pairCode">····</div>
+      <div class="row" style="justify-content:center;margin-top:8px">
+        <button class="chipbtn" id="newCode">کد جدید</button>
+        <button class="chipbtn" id="testGlass">تست ارسال به عینک</button>
+      </div>
+      <p class="hint" style="margin:12px 0 0">رو عینک مثل اپ خود متا ساده‌ست: فقط یه صفحه، بدون منو. بازش که کنی خودش شروع می‌کنه به شنیدن و هرچی بشنوه همون لحظه رو صفحه می‌نویسه؛ آلمانی‌ش بالا، فارسی‌ش زیرش و بزرگ تو حباب تیره پایین صفحه. خط‌ها می‌مونن و پاک نمی‌شن. دکمه‌ای نداره و لازم نیست چیزی بزنی؛ خودش خودکار می‌شنوه و می‌نویسه. جمله‌های کاربردی کاری و روزمره از قبل تو کش برنامه‌ان و ترجمه‌شون فوری و بدون تأخیر میاد. ترجمه با ۱۰ موتور رایگان انجام می‌شه؛ برنامه خودش بر اساس سرعت و سلامت هر موتور، بهترین رو انتخاب می‌کنه و اگه یکی کند یا قطع شد، خودکار و بدون دخالت تو می‌ره سراغ بعدی. اگه میکروفون عینک در دسترس نبود، از گوشی شروع کن و هرچی گوشی بشنوه رو عینک نوشته می‌شه.<br>
+      متن زیرنویس قبل از ارسال با یک کلید محرمانه بلند رمزنگاری می‌شه و روی رله خوانا نیست. ادامه آدرس عینک (با کلیدش) رو به کسی نده.</p>
+    </div>
+
+    <div class="sec-title">نصب به‌صورت برنامه روی عینک، مثل اپ متا</div>
+    <div class="card">
+      <ol class="steps">
+        <li>اپ <b>Meta AI</b> رو باز کن، برو <b>Settings</b> بعد <b>App Info</b>.</li>
+        <li>روی شماره نسخه برنامه <b>پنج بار</b> بزن و <b>Enable</b> رو انتخاب کن تا حالت توسعه‌دهنده روشن بشه.</li>
+        <li>برگرد و برو <b>App Settings</b> ← <b>App connections</b> ← <b>Web Apps</b> ← <b>Add a Web App</b>.</li>
+        <li>اسم برنامه رو بذار <b>مترجم فارسی</b>.</li>
+        <li>آدرس اینترنتی این صفحه رو وارد کن و آخرش این ادامه رو بچسبون: <span class="mono" id="glassSuffix">?glasses=1&amp;code=····</span></li>
+        <li><b>Save</b> رو بزن. از این به بعد «مترجم فارسی» مثل بقیه برنامه‌های متا تو لیست برنامه‌های عینکه؛ روش بزن، خودش شروع می‌کنه به شنیدن.</li>
+        <li>آلمانی حرف بزنن؛ هرچی بشنوه رو صفحه می‌نویسه و فارسی‌ش تو حباب پایین نمایشگر میاد. دکمه‌ای لازم نیست بزنی؛ خودش خودکار ادامه می‌ده. اگه میکروفون عینک جواب نداد، تو گوشی دکمه میکروفون رو بزن؛ هرچی گوشی بشنوه رو عینک نوشته می‌شه.</li>
+      </ol>
+      <div class="row" style="margin-top:6px">
+        <button class="chipbtn primary" id="copySuffix">کپی ادامه آدرس عینک</button>
+        <button class="chipbtn" id="copyAppName">کپی اسم برنامه</button>
+      </div>
+      <p class="hint" style="margin:12px 0 0">برای نصب، این صفحه باید یه آدرس اینترنتی عمومی و امن (HTTPS) داشته باشه؛ مثلاً روی دامنه خودت. آدرس اون صفحه رو با ادامه بالا تو قسمت Web Apps وارد کن. اگه کد اتصال رو عوض کردی، ادامه آدرس برنامه عینک رو هم با کد جدید عوض کن.</p>
+    </div>
+
+    <div class="sec-title">نصب روی صفحه اصلی آیفون</div>
+    <div class="card">
+      <ol class="steps">
+        <li>این صفحه رو تو <b>سافاری</b> باز کن.</li>
+        <li>دکمه <b>اشتراک‌گذاری</b> (مربع با فلش رو به بالا) رو بزن.</li>
+        <li><b>Add to Home Screen</b> رو انتخاب کن و بعد <b>Add</b>.</li>
+        <li>از این به بعد مثل اپ واقعی، تمام‌صفحه و با آیکون خودش باز می‌شه.</li>
+      </ol>
+      <p class="hint">برای میکروفون، بار اول سافاری اجازه می‌خواد؛ <b>Allow</b> رو بزن.</p>
+    </div>
+
+    <div class="sec-title">واتس‌اپ</div>
+    <div class="card">
+      <p class="hint" style="margin:0">به خود واتس‌اپ نمی‌شه گزینه ترجمه فارسی اضافه کرد. راه سریع: پیام آلمانی رو کپی کن، بیا تو بخش «متن و چت» بچسبون، فارسی‌ش رو ببین؛ جوابت رو فارسی بنویس، آلمانی آماده رو کپی کن و برگردون تو واتس‌اپ.</p>
+    </div>
+  </section>
+</div>
+
+<!-- GLASSES: one simple screen. It listens and writes everything it hears. -->
+<div id="glasses">
+  <div class="g-square" id="gSquare">
+    <section class="g-screen" id="gLive" tabindex="-1">
+      <div class="g-top">
+        <span class="g-pill"><span class="g-dot" id="gLiveDot"></span><span id="gLiveState">در حال شروع…</span></span>
+        <span class="g-pill" id="gConnPill"><span id="gConnText">گوشی وصل</span></span>
+        <span class="g-wave" id="gWave" aria-hidden="true"><i style="animation-delay:0s"></i><i style="animation-delay:.09s"></i><i style="animation-delay:.18s"></i><i style="animation-delay:.27s"></i><i style="animation-delay:.36s"></i><i style="animation-delay:.45s"></i><i style="animation-delay:.54s"></i></span>
+      </div>
+      <div class="g-transcript" id="gTranscript" aria-live="polite">
+        <div class="g-empty" id="gEmpty">هرچی بشنوم، همین‌جا می‌نویسم.</div>
+        <div class="g-interim" id="gInterim">
+          <div class="g-line-de" id="gInterimDe" dir="ltr"></div>
+          <div class="g-line-fa" id="gInterimFa"></div>
+        </div>
+      </div>
+      <div class="g-bubble" id="gBubble">
+        <div class="g-fa" id="gFa">آلمانی حرف بزنید…</div>
+      </div>
+      <div class="g-hint">خودکار می‌شنود و می‌نویسد؛ دکمه‌ای لازم نیست</div>
+    </section>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="toastText"></span></div>
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id)};
+function toast(msg){var t=$("toast");$("toastText").textContent=msg;t.classList.add("show");
+  clearTimeout(toast._h);toast._h=setTimeout(function(){t.classList.remove("show")},2200);}
+function norm(s){return (s||"").toLowerCase()
+  .replace(/ä/g,"a").replace(/ö/g,"o").replace(/ü/g,"u").replace(/ß/g,"ss")
+  .replace(/[.!?,;:„“"']/g,"").replace(/\s+/g," ").trim();}
+
+/* ---------- Ready phrases (offline, instant) ---------- */
+var PHRASES=[
+ // کار و شیفت (IB)
+ ["کار","دوربین پوشیده‌ست.","Die Kamera ist abgedeckt."],
+ ["کار","لطفاً آروم‌تر حرف بزنید، آلمانی‌م هنوز کامل نیست.","Bitte sprechen Sie langsamer, mein Deutsch ist noch nicht so gut."],
+ ["کار","می‌شه دوباره تکرار کنید؟","Könnten Sie das bitte wiederholen?"],
+ ["کار","متوجه نشدم، می‌شه ساده‌تر بگید؟","Ich habe es nicht verstanden. Könnten Sie es einfacher sagen?"],
+ ["کار","الان تحویل شیفت رو انجام می‌دیم؟","Machen wir jetzt die Übergabe?"],
+ ["کار","تو شیفت قبلی اتفاق خاصی افتاد؟","Gab es in der letzten Schicht etwas Besonderes?"],
+ ["کار","ساکن امروز چطوره؟","Wie geht es dem Bewohner heute?"],
+ ["کار","داروهاش رو خورده؟","Hat er seine Medikamente genommen?"],
+ ["کار","غذا خورده؟","Hat er schon gegessen?"],
+ ["کار","به دستشویی نیاز داره؟","Muss er auf die Toilette?"],
+ ["کار","درد داره؟ کجاش درد می‌کنه؟","Hat er Schmerzen? Wo tut es weh?"],
+ ["کار","من الان میام کمک.","Ich komme sofort helfen."],
+ ["کار","یه لحظه صبر کنید، الان برمی‌گردم.","Einen Moment bitte, ich bin gleich zurück."],
+ ["کار","این رو تو گزارش می‌نویسم.","Ich schreibe das in den Bericht."],
+ ["کار","برنامه شیفت هفته بعد آماده‌ست؟","Ist der Dienstplan für nächste Woche schon fertig?"],
+ ["کار","می‌تونم شیفتم رو عوض کنم؟","Kann ich meine Schicht tauschen?"],
+ ["کار","امروز مریضم و نمی‌تونم بیام سر کار.","Ich bin heute krank und kann nicht zur Arbeit kommen."],
+ ["کار","به پزشک خبر دادید؟","Haben Sie den Arzt informiert?"],
+ ["کار","خانواده‌ش خبر دارن؟","Ist die Familie informiert?"],
+ ["کار","همه‌چیز آرومه، مشکلی نیست.","Alles ist ruhig, es gibt keine Probleme."],
+ ["کار","لطفاً این رو بهم نشون بدید.","Können Sie mir das bitte zeigen?"],
+ ["کار","من تازه‌کارم، می‌شه راهنماییم کنید؟","Ich bin neu hier. Könnten Sie mir bitte helfen?"],
+ ["کار","استراحتم کی شروع می‌شه؟","Wann beginnt meine Pause?"],
+ ["کار","کلید رو کجا بذارم؟","Wo soll ich den Schlüssel hinlegen?"],
+ // روزمره
+ ["روزمره","سلام، حال‌تون چطوره؟","Hallo, wie geht es Ihnen?"],
+ ["روزمره","ممنون، خوبم. شما چطورید؟","Danke, mir geht es gut. Und Ihnen?"],
+ ["روزمره","ببخشید، آلمانی‌م ضعیفه.","Entschuldigung, mein Deutsch ist noch schwach."],
+ ["روزمره","می‌شه انگلیسی حرف بزنیم؟","Können wir Englisch sprechen?"],
+ ["روزمره","این یعنی چی؟","Was bedeutet das?"],
+ ["روزمره","چطور نوشته می‌شه؟","Wie schreibt man das?"],
+ ["روزمره","قیمتش چنده؟","Wie viel kostet das?"],
+ ["روزمره","کارت قبول می‌کنید؟","Kann ich mit Karte zahlen?"],
+ ["روزمره","رسید می‌خوام لطفاً.","Ich hätte gern eine Quittung, bitte."],
+ ["روزمره","این آدرس کجاست؟","Wo ist diese Adresse?"],
+ ["روزمره","چقدر طول می‌کشه؟","Wie lange dauert das?"],
+ ["روزمره","من عجله دارم.","Ich habe es eilig."],
+ ["روزمره","بعداً بهتون زنگ می‌زنم.","Ich rufe Sie später an."],
+ ["روزمره","می‌شه برام بنویسیدش؟","Könnten Sie mir das aufschreiben?"],
+ ["روزمره","موافقم.","Ich bin einverstanden."],
+ ["روزمره","متأسفانه نمی‌تونم.","Das kann ich leider nicht."],
+ ["روزمره","فردا ساعت چند؟","Um wie viel Uhr morgen?"],
+ ["روزمره","خداحافظ، روز خوبی داشته باشید.","Auf Wiedersehen, einen schönen Tag noch."],
+ // اداره و پزشک
+ ["اداره و پزشک","یه قرار ملاقات می‌خوام.","Ich hätte gern einen Termin."],
+ ["اداره و پزشک","قرارم رو می‌خوام جابه‌جا کنم.","Ich möchte meinen Termin verschieben."],
+ ["اداره و پزشک","مدارکم رو آوردم.","Ich habe meine Unterlagen dabei."],
+ ["اداره و پزشک","این فرم رو چطور پر کنم؟","Wie fülle ich dieses Formular aus?"],
+ ["اداره و پزشک","به مترجم نیاز دارم.","Ich brauche einen Dolmetscher."],
+ ["اداره و پزشک","درد دارم و تب کردم.","Ich habe Schmerzen und Fieber."],
+ ["اداره و پزشک","به دارو حساسیت دارم.","Ich bin allergisch gegen Medikamente."],
+ ["اداره و پزشک","بیمه‌م این رو پوشش می‌ده؟","Übernimmt das meine Krankenkasse?"],
+ ["اداره و پزشک","نسخه رو کجا بگیرم؟","Wo bekomme ich das Rezept?"],
+ ["اداره و پزشک","لطفاً کتبی بهم بدید.","Bitte geben Sie mir das schriftlich."],
+ // اضطراری
+ ["اضطراری","کمک! به آمبولانس زنگ بزنید.","Hilfe! Rufen Sie einen Krankenwagen."],
+ ["اضطراری","حالش بده، سریع بیاید.","Ihm geht es schlecht, kommen Sie schnell."],
+ ["اضطراری","افتاده زمین.","Er ist gestürzt."],
+ ["اضطراری","نفس نمی‌کشه.","Er atmet nicht."],
+ ["اضطراری","به پلیس زنگ بزنید.","Rufen Sie die Polizei."]
+];
+/* Extra known sentences for instant cache (de -> fa) */
+var KNOWN={
+ "guten morgen":"صبح بخیر","guten tag":"روز بخیر","guten abend":"عصر بخیر","gute nacht":"شب بخیر",
+ "wie geht es dir":"حالت چطوره؟","wie geht es ihnen":"حال‌تون چطوره؟","wie geht's":"چطوری؟",
+ "mir geht es gut":"خوبم","danke schön":"خیلی ممنون","vielen dank":"خیلی ممنون","danke":"ممنون",
+ "bitte":"لطفاً / خواهش می‌کنم","entschuldigung":"ببخشید","kein problem":"مشکلی نیست",
+ "alles klar":"همه‌چیز واضحه / باشه","verstanden":"متوجه شدم","ich verstehe":"می‌فهمم",
+ "ich verstehe nicht":"نمی‌فهمم","keine ahnung":"نمی‌دونم","ich weiß nicht":"نمی‌دونم",
+ "bis später":"تا بعد","bis morgen":"تا فردا","auf wiedersehen":"خداحافظ","tschüss":"خداحافظ",
+ "herzlich willkommen":"خوش آمدید","viel glück":"موفق باشی","gute besserung":"زود خوب شو",
+ "frohe weihnachten":"کریسمس مبارک","alles gute zum geburtstag":"تولدت مبارک",
+ "die übergabe":"تحویل شیفت","der bewohner":"ساکن","die bewohnerin":"ساکن (خانم)",
+ "der dienstplan":"برنامه شیفت","die schicht":"شیفت","die nachtschicht":"شیفت شب",
+ "die medikamente":"داروها","der arzt":"پزشک","die krankenschwester":"پرستار",
+ "das frühstück":"صبحانه","das mittagessen":"ناهار","das abendessen":"شام",
+ "die toilette":"دستشویی","die dusche":"دوش","das bett":"تخت","das zimmer":"اتاق",
+ "der schlüssel":"کلید","die tür":"در","das fenster":"پنجره","der bericht":"گزارش",
+ "die pause":"استراحت","der termin":"قرار / نوبت","die familie":"خانواده",
+ "kommt sofort":"الان میاد","einen moment bitte":"یه لحظه لطفاً","warten sie bitte":"لطفاً صبر کنید",
+ "ich komme gleich":"الان میام","wir müssen gehen":"باید بریم","es ist zeit":"وقتشه",
+ "pass auf":"مواظب باش","vorsicht":"مراقب باش","langsam bitte":"آروم لطفاً",
+ "noch einmal bitte":"یه بار دیگه لطفاً","lauter bitte":"بلندتر لطفاً",
+ "das ist wichtig":"این مهمه","das ist dringend":"این فوریه","keine sorge":"نگران نباش",
+ "ich helfe dir":"کمکت می‌کنم","ich helfe ihnen":"کمک‌تون می‌کنم","brauchst du hilfe":"کمک می‌خوای؟",
+ "brauchen sie hilfe":"کمک می‌خواید؟","geht es dir gut":"حالت خوبه؟","alles in ordnung":"همه‌چیز مرتبه؟",
+ "was ist passiert":"چی شده؟","was ist los":"چی شده؟","wo tut es weh":"کجات درد می‌کنه؟",
+ "hast du schmerzen":"درد داری؟","haben sie schmerzen":"درد دارید؟",
+ "hast du hunger":"گرسنه‌ای؟","hast du durst":"تشنه‌ای؟","bist du müde":"خسته‌ای؟",
+ "ich bin müde":"خسته‌م","ich habe hunger":"گرسنه‌م","ich habe durst":"تشنه‌م",
+ "ich bin krank":"مریضم","mir ist schlecht":"حالم بده","mir ist kalt":"سردمه","mir ist warm":"گرممه",
+ "wie heißt du":"اسمت چیه؟","wie heißen sie":"اسم‌تون چیه؟","woher kommst du":"اهل کجایی؟",
+ "wo wohnst du":"کجا زندگی می‌کنی؟","was machst du":"چیکار می‌کنی؟",
+ "wie spät ist es":"ساعت چنده؟","welcher tag ist heute":"امروز چه روزیه؟",
+ "heute":"امروز","morgen":"فردا","gestern":"دیروز","jetzt":"الان","später":"بعداً",
+ "ja":"بله","nein":"نه","vielleicht":"شاید","natürlich":"حتماً","genau":"دقیقاً",
+ "stimmt":"درسته","richtig":"درسته","falsch":"غلطه","gut":"خوب","schlecht":"بد",
+ "sehr gut":"خیلی خوب","super":"عالی","schade":"حیف شد","leider":"متأسفانه",
+ "ich liebe dich":"دوستت دارم","ich vermisse dich":"دلم برات تنگ شده",
+ "die kamera ist abgedeckt":"دوربین پوشیده‌ست","die kamera ist verdeckt":"دوربین پوشیده‌ست"
+};
+/* Word gloss for instant partial guess while network answers */
+var GLOSS={"ich":"من","du":"تو","er":"او","sie":"او/آنها","wir":"ما","ihr":"شما","und":"و","oder":"یا",
+"aber":"ولی","nicht":"نه","kein":"هیچ","keine":"هیچ","ist":"است","sind":"هستند","bin":"هستم","bist":"هستی",
+"war":"بود","haben":"داشتن","habe":"دارم","hast":"داری","hat":"دارد","machen":"انجام دادن","mache":"می‌کنم",
+"gehen":"رفتن","kommen":"آمدن","kommen sie":"بیاید","müssen":"باید","muss":"باید","kann":"می‌تواند",
+"kannst":"می‌توانی","können":"می‌توانند","wollen":"خواستن","will":"می‌خواهد","sollen":"باید","darf":"اجازه دارد",
+"heute":"امروز","morgen":"فردا","jetzt":"الان","hier":"اینجا","dort":"آنجا","wo":"کجا","wann":"کی",
+"warum":"چرا","wie":"چطور","was":"چی","wer":"کی","welche":"کدام","viel":"زیاد","wenig":"کم",
+"gut":"خوب","schlecht":"بد","groß":"بزرگ","klein":"کوچک","neu":"جدید","alt":"قدیمی/پیر","krank":"مریض",
+"müde":"خسته","schnell":"سریع","langsam":"آروم","wichtig":"مهم","dringend":"فوری","bereit":"آماده",
+"fertig":"تمام/آماده","arbeit":"کار","schicht":"شیفت","übergabe":"تحویل شیفت","bewohner":"ساکن",
+"bewohnerin":"ساکن","medikamente":"داروها","medikament":"دارو","arzt":"پزشک","bericht":"گزارش",
+"dienstplan":"برنامه شیفت","pause":"استراحت","termin":"قرار","familie":"خانواده","essen":"غذا/خوردن",
+"trinken":"نوشیدن","schlafen":"خوابیدن","hilfe":"کمک","schmerzen":"درد","fieber":"تب","blut":"خون",
+"zimmer":"اتاق","bett":"تخت","toilette":"دستشویی","dusche":"دوش","schlüssel":"کلید","tür":"در",
+"fenster":"پنجره","kamera":"دوربین","abgedeckt":"پوشیده","geld":"پول","zeit":"وقت","uhr":"ساعت",
+"tag":"روز","nacht":"شب","woche":"هفته","monat":"ماه","jahr":"سال","name":"اسم","haus":"خانه",
+"wohnung":"آپارتمان","auto":"ماشین","straße":"خیابان","stadt":"شهر","kind":"بچه","mann":"مرد","frau":"زن",
+"freund":"دوست","kollege":"همکار","kollegin":"همکار","chef":"رئیس","chefin":"رئیس","team":"تیم",
+"bitte":"لطفاً","danke":"ممنون","ja":"بله","nein":"نه","vielleicht":"شاید","genau":"دقیقاً",
+"natürlich":"حتماً","leider":"متأسفانه","schon":"قبلاً/دیگه","noch":"هنوز","auch":"هم","nur":"فقط",
+"sehr":"خیلی","mehr":"بیشتر","weniger":"کمتر","immer":"همیشه","nie":"هرگز","oft":"اغلب","bald":"به‌زودی",
+"gleich":"الان","sofort":"فوراً","später":"بعداً","gestern":"دیروز","abend":"عصر","früh":"زود/صبح",
+"links":"چپ","rechts":"راست","oben":"بالا","unten":"پایین","vorne":"جلو","hinten":"عقب","draußen":"بیرون",
+"drinnen":"داخل","offen":"باز","geschlossen":"بسته","kaputt":"خراب","sauber":"تمیز","schmutzig":"کثیف",
+"warm":"گرم","kalt":"سرد","heiß":"داغ","laut":"بلند","leise":"آروم","ruhig":"آرام","vorsichtig":"مراقب",
+"warten":"صبر کردن","sehen":"دیدن","hören":"شنیدن","sprechen":"حرف زدن","sagen":"گفتن","fragen":"پرسیدن",
+"antworten":"جواب دادن","verstehen":"فهمیدن","wissen":"دانستن","denken":"فکر کردن","brauchen":"نیاز داشتن",
+"geben":"دادن","nehmen":"گرفتن","bringen":"آوردن","holen":"آوردن","zeigen":"نشان دادن","schreiben":"نوشتن",
+"lesen":"خواندن","arbeiten":"کار کردن","helfen":"کمک کردن","anrufen":"زنگ زدن","kaufen":"خریدن",
+"zahlen":"پرداخت کردن","kosten":"قیمت داشتن","wohnen":"زندگی کردن","leben":"زندگی کردن","lieben":"دوست داشتن"};
+/* Big built-in cache: practical work and daily German sentences with their
+   Persian, preloaded at startup so they translate instantly, no network. */
+var CACHE_DE_FA={
+ /* همکار و شیفت */
+ "kannst du mir helfen":"می‌تونی کمکم کنی؟","kannst du mir bitte helfen":"می‌تونی لطفاً کمکم کنی؟",
+ "ich brauche deine hilfe":"به کمکت نیاز دارم","kommst du bitte mit":"میای باهام لطفاً؟",
+ "komm bitte mit":"بیا باهام لطفاً","warte kurz":"یه لحظه صبر کن","einen augenblick bitte":"یه لحظه لطفاً",
+ "ich bin gleich da":"الان میام","wo bist du gerade":"الان کجایی؟","bist du noch da":"هنوز اونجایی؟",
+ "hast du zeit":"وقت داری؟","hast du kurz zeit":"یه کم وقت داری؟",
+ "wir haben ein problem":"یه مشکلی داریم","es gibt ein problem":"یه مشکلی هست",
+ "alles ist in ordnung":"همه‌چیز مرتبه","ist alles in ordnung":"همه‌چیز مرتبه؟",
+ "was ist passiert":"چی شده؟","wer ist heute im dienst":"امروز کی شیفته؟",
+ "wer hat heute dienst":"امروز کی شیفته؟","wann fängt deine schicht an":"شیفتت کی شروع می‌شه؟",
+ "wann endet deine schicht":"شیفتت کی تموم می‌شه؟","ich habe heute nachtschicht":"امروز شیفت شبم",
+ "ich habe frühschicht":"شیفت صبحم","ich habe spätschicht":"شیفت عصرم",
+ "ich bin heute alleine":"امروز تنهام","wir sind heute zu zweit":"امروز دو نفریم",
+ "es ist viel los":"امروز خیلی شلوغه","es ist ruhig heute":"امروز آرومه",
+ "hast du den bericht geschrieben":"گزارش رو نوشتی؟","ich habe den bericht geschrieben":"گزارش رو نوشتم",
+ "du musst den bericht noch schreiben":"هنوز باید گزارش رو بنویسی",
+ "vergiss den bericht nicht":"گزارش رو فراموش نکن","hast du alles eingetragen":"همه‌چیز رو ثبت کردی؟",
+ "ich habe alles eingetragen":"همه رو ثبت کردم","trag das bitte ein":"لطفاً این رو ثبت کن",
+ "das steht im bericht":"تو گزارش نوشته شده","lies dir den bericht durch":"گزارش رو بخون",
+ "hast du schon pause gemacht":"استراحت کردی؟","mach bitte pause":"استراحت کن لطفاً",
+ "deine pause ist vorbei":"استراحتت تموم شده","ich mache jetzt pause":"الان استراحت می‌کنم",
+ "kannst du mich vertreten":"می‌تونی جای من وایسی؟","ich vertrete dich":"جات وایمیستم",
+ "kannst du am wochenende arbeiten":"آخر هفته می‌تونی کار کنی؟",
+ "kannst du morgen einspringen":"فردا می‌تونی جای کسی بیای؟","ich kann morgen nicht":"فردا نمی‌تونم",
+ "ich bin krank geschrieben":"مرخصی استعلاجی دارم","wann kommst du zurück":"کی برمی‌گردی؟",
+ /* ساکن و مراقبت */
+ "wie geht es dem bewohner":"حال ساکن چطوره؟","wie geht es der bewohnerin":"حال ساکن چطوره؟",
+ "er ist heute unruhig":"امروز بی‌قراره","sie ist heute unruhig":"امروز بی‌قراره",
+ "er ist gefallen":"افتاده زمین","sie ist gefallen":"افتاده زمین",
+ "er hat sich verletzt":"خودش رو زخمی کرده","sie hat sich verletzt":"خودش رو زخمی کرده",
+ "er blutet":"داره خونریزی می‌کنه","sie blutet":"داره خونریزی می‌کنه",
+ "er hat fieber":"تب داره","sie hat fieber":"تب داره",
+ "er hat schmerzen":"درد داره","sie hat schmerzen":"درد داره",
+ "er muss auf die toilette":"باید بره دستشویی","sie muss auf die toilette":"باید بره دستشویی",
+ "er hat schon gegessen":"غذا خورده","sie hat schon gegessen":"غذا خورده",
+ "er hat nichts gegessen":"هیچی نخورده","er trinkt zu wenig":"کم آب می‌خوره",
+ "er muss mehr trinken":"باید بیشتر آب بخوره","hat er getrunken":"آب خورده؟","hat sie getrunken":"آب خورده؟",
+ "er schläft gerade":"الان خوابه","sie schläft gerade":"الان خوابه",
+ "er ist wach":"بیداره","er ist müde":"خسته‌ست","er will ins bett":"می‌خواد بره تو تخت",
+ "hilf ihm bitte ins bett":"کمکش کن بره تو تخت","hilf ihr bitte ins bett":"کمکش کن بره تو تخت",
+ "er braucht einen rollstuhl":"ویلچر لازم داره","wo ist der rollstuhl":"ویلچر کجاست؟",
+ "bring bitte den rollstuhl":"ویلچر رو بیار لطفاً","er kann nicht alleine laufen":"نمی‌تونه تنها راه بره",
+ "pass bitte auf ihn auf":"مواظبش باش لطفاً","pass bitte auf sie auf":"مواظبش باش لطفاً",
+ "bleib bitte bei ihm":"پیشش بمون لطفاً","bleib bitte bei ihr":"پیشش بمون لطفاً",
+ "ich schaue nach ihm":"می‌رم بهش سر می‌زنم","ich schaue nach ihr":"می‌رم بهش سر می‌زنم",
+ "ruf bitte den arzt":"به پزشک زنگ بزن لطفاً","der arzt kommt heute":"پزشک امروز میاد",
+ "die familie kommt heute":"خانواده‌ش امروز میان","die familie hat angerufen":"خانواده زنگ زدن",
+ "er wartet auf seine familie":"منتظر خانواده‌شه","er ist traurig":"ناراحته","sie ist traurig":"ناراحته",
+ "er weint":"داره گریه می‌کنه","sie weint":"داره گریه می‌کنه","er ist wütend":"عصبانیه",
+ "beruhige ihn bitte":"آرومش کن لطفاً","er hat angst":"می‌ترسه","sie hat angst":"می‌ترسه",
+ "alles wird gut":"همه‌چیز خوب می‌شه","keine angst":"نترس","ich bin bei dir":"پیشتم","ich bin hier":"من اینجام",
+ /* دارو و اورژانس */
+ "hat er seine medikamente genommen":"داروهاش رو خورده؟","hat sie ihre medikamente genommen":"داروهاش رو خورده؟",
+ "gib ihm bitte seine medikamente":"داروهاش رو بده لطفاً","gib ihr bitte ihre medikamente":"داروهاش رو بده لطفاً",
+ "die medikamente sind im schrank":"داروها تو کمدن","der blutdruck ist zu hoch":"فشار خونش بالاست",
+ "der blutdruck ist zu niedrig":"فشار خونش پایینه","miss bitte den blutdruck":"فشار خونش رو بگیر لطفاً",
+ "miss bitte die temperatur":"دمای بدنش رو بگیر","er braucht einen krankenwagen":"آمبولانس لازم داره",
+ "ruf einen krankenwagen":"آمبولانس صدا کن","ruf den notarzt":"به پزشک اورژانس زنگ بزن",
+ "es ist ein notfall":"اورژانسیه","er atmet nicht":"نفس نمی‌کشه","er ist bewusstlos":"بیهوشه",
+ "er hat einen krampfanfall":"تشنج کرده",
+ /* اتاق و کارهای روزمره */
+ "kannst du das zimmer aufräumen":"می‌تونی اتاق رو مرتب کنی؟","das zimmer muss geputzt werden":"اتاق باید تمیز بشه",
+ "mach bitte das bett":"تخت رو مرتب کن لطفاً","wechsle bitte die bettwäsche":"ملحفه رو عوض کن لطفاً",
+ "bring bitte frische handtücher":"حوله تمیز بیار","wo sind die handtücher":"حوله‌ها کجان؟",
+ "die wäsche ist fertig":"لباس‌ها شسته شدن","bring die wäsche bitte weg":"لباس‌ها رو ببر لطفاً",
+ "der müll muss raus":"زباله باید بره بیرون","bring bitte den müll raus":"زباله رو ببر بیرون لطفاً",
+ "öffne bitte das fenster":"پنجره رو باز کن","schließ bitte das fenster":"پنجره رو ببند",
+ "schließ bitte die tür":"در رو ببند","die tür ist offen":"در بازه","das licht ist an":"چراغ روشنه",
+ "mach bitte das licht aus":"چراغ رو خاموش کن","mach bitte das licht an":"چراغ رو روشن کن",
+ "es ist zu laut":"خیلی سر و صداست","sei bitte leise":"آروم باش لطفاً",
+ "das essen ist fertig":"غذا آماده‌ست","das frühstück ist fertig":"صبحانه آماده‌ست",
+ "bring bitte das essen":"غذا رو بیار لطفاً","der kaffee ist fertig":"قهوه آماده‌ست",
+ "möchtest du einen kaffee":"قهوه می‌خوای؟","möchtest du etwas trinken":"چیزی برای نوشیدن می‌خوای؟",
+ /* رئیس و اداره */
+ "der chef möchte dich sprechen":"رئیس می‌خواد باهات حرف بزنه",
+ "die chefin möchte dich sprechen":"رئیس می‌خواد باهات حرف بزنه",
+ "komm bitte ins büro":"بیا دفتر لطفاً","wir haben eine besprechung":"جلسه داریم",
+ "hast du die e-mail gelesen":"ایمیل رو خوندی؟","schick mir bitte eine e-mail":"برام ایمیل بفرست لطفاً",
+ "ruf mich bitte an":"بهم زنگ بزن لطفاً","ich rufe dich später an":"بعداً بهت زنگ می‌زنم",
+ "dein handy klingelt":"موبایلت داره زنگ می‌خوره","unterschreib bitte hier":"اینجا رو امضا کن لطفاً",
+ "ich brauche deine unterschrift":"امضات رو لازم دارم","hast du deinen ausweis dabei":"کارت شناسایی‌ت همراهته؟",
+ "bring bitte deine unterlagen":"مدارکت رو بیار لطفاً","der dienstplan hängt aus":"برنامه شیفت نصب شده",
+ /* رفت‌وآمد و خرید */
+ "wo gehst du hin":"کجا می‌ری؟","ich gehe nach hause":"می‌رم خونه","ich muss los":"باید برم",
+ "bee dich":"عجله کن","wir sind zu spät":"دیرمون شده","der zug hat verspätung":"قطار تأخیر داره",
+ "der bus kommt gleich":"اتوبوس الان میاد","welche linie ist das":"این کدوم خطه؟",
+ "wo muss ich aussteigen":"کجا باید پیاده بشم؟","ist das der richtige zug":"این قطار درسته؟",
+ "ich habe mich verlaufen":"گم شدم","kannst du mir den weg zeigen":"می‌تونی راه رو نشونم بدی؟",
+ "das ist zu teuer":"خیلی گرونه","haben sie etwas günstigeres":"ارزون‌ترش رو دارید؟",
+ "ich schaue mich nur um":"فقط دارم نگاه می‌کنم","wo ist die kasse":"صندوق کجاست؟",
+ "zahlen sie bar oder mit karte":"نقد پرداخت می‌کنید یا کارت؟","mit karte bitte":"با کارت لطفاً",
+ "bar bitte":"نقد لطفاً","die tüte kostet extra":"کیسه پولیه","brauchen sie eine tüte":"کیسه می‌خواید؟",
+ "nein danke":"نه ممنون","ja bitte":"بله لطفاً","stimmt so":"بقیه‌ش مال خودتون",
+ /* رستوران و مهمانی */
+ "einen tisch für zwei bitte":"یه میز برای دو نفر لطفاً","die speisekarte bitte":"منو لطفاً",
+ "ich hätte gern ein wasser":"یه آب می‌خوام لطفاً","die rechnung bitte":"صورت‌حساب لطفاً",
+ "zusammen oder getrennt":"با هم یا جدا؟","es schmeckt sehr gut":"خیلی خوشمزه‌ست",
+ "guten appetit":"نوش جان","prost":"به سلامتی",
+ /* روزمره و احوال‌پرسی */
+ "wie war dein tag":"روزت چطور بود؟","was hast du heute gemacht":"امروز چیکار کردی؟",
+ "was machst du am wochenende":"آخر هفته چیکار می‌کنی؟","hast du morgen zeit":"فردا وقت داری؟",
+ "treffen wir uns morgen":"فردا همدیگه رو ببینیم؟","ich freue mich darauf":"منتظرشم، خوشحالم",
+ "schade dass du nicht kannst":"حیف که نمی‌تونی","vielleicht ein anderes mal":"شاید یه وقت دیگه",
+ "ruf mich an wenn du da bist":"رسیدی بهم زنگ بزن","schreib mir wenn du zu hause bist":"رسیدی خونه پیام بده",
+ "pass auf dich auf":"مواظب خودت باش","fahr vorsichtig":"آروم رانندگی کن",
+ "gute fahrt":"سفر خوبی داشته باشی","viel spaß":"خوش بگذره",
+ "herzlichen glückwunsch":"تبریک می‌گم","frohes neues jahr":"سال نو مبارک",
+ "schöne feiertage":"تعطیلات خوبی داشته باشی","es tut mir leid":"متأسفم",
+ "das war keine absicht":"عمدی نبود","ich habe es vergessen":"فراموش کردم",
+ "ich habe es nicht vergessen":"فراموش نکردم","erinner mich bitte daran":"یادم بنداز لطفاً",
+ "ich denke daran":"یادم می‌مونه","kein stress":"استرس نداشته باش",
+ "entspann dich":"آروم باش","atme tief durch":"نفس عمیق بکش","du schaffst das":"از پسش برمیای",
+ "gut gemacht":"آفرین، خوب انجامش دادی","weiter so":"همین‌طور ادامه بده",
+ "das hast du gut gemacht":"خوب انجامش دادی","ich bin stolz auf dich":"بهت افتخار می‌کنم",
+ "danke für deine hilfe":"ممنون بابت کمکت","danke für alles":"ممنون بابت همه‌چیز",
+ "gern geschehen":"خواهش می‌کنم","nichts zu danken":"قابلی نداشت",
+ /* سؤال‌هایی که ازت می‌پرسن */
+ "hast du das verstanden":"فهمیدی؟","hast du mich verstanden":"حرفم رو فهمیدی؟",
+ "verstehst du mich":"می‌فهمی چی می‌گم؟","sprichst du deutsch":"آلمانی حرف می‌زنی؟",
+ "wie lange bist du schon hier":"چند وقته اینجایی؟","hast du kinder":"بچه داری؟",
+ "bist du verheiratet":"ازدواج کردی؟","was ist dein beruf":"شغلت چیه؟",
+ "wo arbeitest du":"کجا کار می‌کنی؟","gefällt es dir hier":"اینجا رو دوست داری؟",
+ "vermisst du deine familie":"دلت برای خانواده‌ت تنگ شده؟",
+ "was bedeutet das auf persisch":"این به فارسی چی می‌شه؟","wie sagt man das auf deutsch":"این به آلمانی چی می‌شه؟",
+ "kannst du das wiederholen":"می‌تونی تکرارش کنی؟","kannst du langsamer sprechen":"می‌تونی آروم‌تر حرف بزنی؟",
+ "sprich bitte langsamer":"آروم‌تر حرف بزن لطفاً","sprich bitte lauter":"بلندتر حرف بزن لطفاً",
+ "ich höre dich nicht":"صدات رو نمی‌شنوم","ich kann dich nicht hören":"نمی‌تونم صدات رو بشنوم",
+ "die verbindung ist schlecht":"ارتباط بده","hörst du mich":"صدام رو می‌شنوی؟",
+ /* وقت و هوا */
+ "wie viel uhr ist es":"ساعت چنده؟","es ist schon spät":"دیگه دیر شده",
+ "wir haben noch zeit":"هنوز وقت داریم","in fünf minuten":"پنج دقیقه دیگه",
+ "in einer stunde":"یه ساعت دیگه","vor einer stunde":"یه ساعت پیش",
+ "jeden tag":"هر روز","jede woche":"هر هفته","am wochenende":"آخر هفته",
+ "nächste woche":"هفته بعد","letzte woche":"هفته پیش","heute abend":"امشب",
+ "heute morgen":"امروز صبح","morgen früh":"فردا صبح",
+ "es regnet":"داره بارون میاد","es schneit":"داره برف میاد",
+ "es ist kalt":"هوا سرده","es ist warm":"هوا گرمه","die sonne scheint":"آفتابیه",
+ "zieh dich warm an":"گرم بپوش","nimm einen regenschirm mit":"چتر بردار"
+};
+Object.assign(GLOSS,{"rollstuhl":"ویلچر","blutdruck":"فشار خون","krankenwagen":"آمبولانس",
+"notfall":"اورژانس","büro":"دفتر","besprechung":"جلسه","unterschrift":"امضا",
+"ausweis":"کارت شناسایی","wochenende":"آخر هفته","handtuch":"حوله","handtücher":"حوله‌ها",
+"bettwäsche":"ملحفه","müll":"زباله","kaffee":"قهوه","wasser":"آب","schrank":"کمد",
+"familie":"خانواده","angst":"ترس","traurig":"ناراحت","wütend":"عصبانی","unruhig":"بی‌قرار",
+"gefallen":"افتاده","verletzt":"زخمی","fieber":"تب","atem":"نفس","bewusstlos":"بیهوش",
+"zug":"قطار","bus":"اتوبوس","kasse":"صندوق","rechnung":"صورت‌حساب","speisekarte":"منو",
+"regen":"بارون","schnee":"برف","sonne":"آفتاب","handy":"موبایل","e-mail":"ایمیل",
+"kollegen":"همکارها","dienst":"شیفت","frühschicht":"شیفت صبح","spätschicht":"شیفت عصر",
+"nachtschicht":"شیفت شب","vertreter":"جایگزین","einspringen":"جای کسی آمدن"});
+
+
+/* ---------- Suggested replies (context rules) ---------- */
+var REPLY_RULES=[
+ [/wie geht|geht es dir|geht es ihnen|alles klar|alles in ordnung/,[
+   ["Mir geht es gut, danke. Und Ihnen?","خوبم ممنون. شما چطورید؟"],
+   ["Alles gut, danke der Nachfrage.","همه‌چیز خوبه، ممنون که پرسیدید."],
+   ["Ein bisschen müde, aber es geht.","یه کم خسته‌م، ولی می‌گذره."]]],
+ [/wie heißt|ihr name|dein name/,[
+   ["Ich heiße Danial.","اسمم دانیاله."],
+   ["Mein Name ist Danial Yahya Zadeh.","اسمم دانیال یحیی‌زاده‌ست."],
+   ["Freut mich, ich bin Danial.","خوشوقتم، من دانیالم."]]],
+ [/woher|aus welchem land|nationalität/,[
+   ["Ich komme aus dem Iran.","اهل ایرانم."],
+   ["Ich lebe jetzt in Frankfurt.","الان فرانکفورت زندگی می‌کنم."],
+   ["Ich bin seit einigen Jahren in Deutschland.","چند ساله آلمانم."]]],
+ [/übergabe|schicht|dienstplan|dienst/,[
+   ["Ja, machen wir die Übergabe.","بله، تحویل شیفت رو انجام بدیم."],
+   ["Gab es etwas Besonderes in der Schicht?","تو شیفت اتفاق خاصی افتاد؟"],
+   ["Ich schreibe alles in den Bericht.","همه‌چیز رو تو گزارش می‌نویسم."]]],
+ [/bewohner|patient|klient/,[
+   ["Wie geht es dem Bewohner heute?","ساکن امروز چطوره؟"],
+   ["Ich schaue gleich nach ihm.","الان می‌رم بهش سر می‌زنم."],
+   ["Hat er seine Medikamente genommen?","داروهاش رو خورده؟"]]],
+ [/medikament|tablette|arzt|krank|schmerz|fieber|blutdruck/,[
+   ["Ich informiere den Arzt.","به پزشک خبر می‌دم."],
+   ["Hat er Schmerzen?","درد داره؟"],
+   ["Ich messe den Blutdruck.","فشار خونش رو می‌گیرم."]]],
+ [/essen|frühstück|mittag|abendessen|hunger|trinken|durst/,[
+   ["Er hat schon gegessen.","غذا خورده."],
+   ["Ich bringe gleich etwas zu trinken.","الان یه چیزی برای نوشیدن میارم."],
+   ["Möchten Sie noch etwas?","چیز دیگه‌ای می‌خواید؟"]]],
+ [/toilette|dusche|waschen|pflege|bett/,[
+   ["Ich helfe Ihnen gleich.","الان کمک‌تون می‌کنم."],
+   ["Einen Moment bitte, ich komme.","یه لحظه لطفاً، دارم میام."],
+   ["Ist alles in Ordnung?","همه‌چیز مرتبه؟"]]],
+ [/termin|uhr|wann|wie spät/,[
+   ["Um wie viel Uhr genau?","دقیقاً ساعت چند؟"],
+   ["Das passt mir gut.","برای من مناسبه."],
+   ["Ich bin pünktlich da.","سر وقت اونجام."]]],
+ [/kamera|foto|video|aufnahme/,[
+   ["Die Kamera ist abgedeckt.","دوربین پوشیده‌ست."],
+   ["Es wird nichts aufgenommen.","چیزی ضبط نمی‌شه."],
+   ["Keine Sorge, die Kamera ist verdeckt.","نگران نباشید، دوربین پوشیده‌ست."]]],
+ [/danke|vielen dank/,[
+   ["Gern geschehen.","خواهش می‌کنم."],
+   ["Kein Problem.","مشکلی نیست."],
+   ["Immer gern.","همیشه در خدمتم."]]],
+ [/entschuldigung|tut mir leid/,[
+   ["Kein Problem, alles gut.","مشکلی نیست، همه‌چیز خوبه."],
+   ["Macht nichts.","عیبی نداره."],
+   ["Alles in Ordnung.","همه‌چیز مرتبه."]]],
+ [/hilfe|helfen|unterstützung/,[
+   ["Natürlich, ich helfe Ihnen.","حتماً، کمک‌تون می‌کنم."],
+   ["Was brauchen Sie genau?","دقیقاً چی لازم دارید؟"],
+   ["Ich komme sofort.","فوراً میام."]]],
+ [/verstanden|verstehst du|klar\?|okay\?/,[
+   ["Ja, ich habe es verstanden.","بله، متوجه شدم."],
+   ["Könnten Sie es bitte wiederholen?","می‌شه تکرار کنید؟"],
+   ["Fast, können Sie es einfacher sagen?","تقریباً؛ می‌شه ساده‌تر بگید؟"]]],
+ [/wo ist|wo sind|wohin|adresse|straße/,[
+   ["Einen Moment, ich zeige es Ihnen.","یه لحظه، نشون‌تون می‌دم."],
+   ["Das ist gleich hier vorne.","همین جلویه."],
+   ["Ich weiß es leider nicht genau.","متأسفانه دقیق نمی‌دونم."]]],
+ [/kosten|preis|zahlen|euro/,[
+   ["Wie viel kostet das insgesamt?","جمعش چقدر می‌شه؟"],
+   ["Kann ich mit Karte zahlen?","می‌تونم با کارت پرداخت کنم؟"],
+   ["Ich hätte gern eine Quittung.","رسید می‌خوام."]]],
+ [/guten morgen|guten tag|guten abend|hallo/,[
+   ["Hallo, wie geht es Ihnen?","سلام، حال‌تون چطوره؟"],
+   ["Guten Tag, alles gut bei Ihnen?","روز بخیر، همه‌چیز خوبه؟"],
+   ["Freut mich, Sie zu sehen.","خوشحالم می‌بینم‌تون."]]],
+ [/tschüss|auf wiedersehen|bis später|bis morgen/,[
+   ["Auf Wiedersehen, bis morgen.","خداحافظ، تا فردا."],
+   ["Einen schönen Tag noch.","روز خوبی داشته باشید."],
+   ["Bis später, danke.","تا بعد، ممنون."]]]
+];
+var GENERIC_REPLIES=[
+ ["Ja, alles klar, danke.","بله، همه‌چیز واضحه، ممنون."],
+ ["Könnten Sie das bitte wiederholen?","می‌شه لطفاً تکرار کنید؟"],
+ ["Ich kümmere mich darum.","رسیدگی می‌کنم."]];
+var QUESTION_REPLIES=[
+ ["Ja, genau.","بله، دقیقاً."],
+ ["Ich weiß es nicht genau, ich prüfe das.","دقیق نمی‌دونم، بررسی می‌کنم."],
+ ["Könnten Sie die Frage bitte wiederholen?","می‌شه سؤال رو تکرار کنید؟"]];
+function suggestReplies(de){
+  var t=norm(de);
+  for(var i=0;i<REPLY_RULES.length;i++){ if(REPLY_RULES[i][0].test(t)) return REPLY_RULES[i][1]; }
+  return /\?/.test(de)?QUESTION_REPLIES:GENERIC_REPLIES;
+}
+</script>
+<script>
+"use strict";
+/* ---------- Translation: instant cache + one engine at a time ---------- */
+var cache=new Map(); // in-memory, session only; preloaded below
+Object.keys(KNOWN).forEach(function(k){cache.set("de>fa|"+norm(k),KNOWN[k]);});
+Object.keys(CACHE_DE_FA).forEach(function(k){cache.set("de>fa|"+norm(k),CACHE_DE_FA[k]);});
+PHRASES.forEach(function(p){
+  cache.set("de>fa|"+norm(p[2]),p[1]);
+  cache.set("fa>de|"+norm(p[1]),p[2]);
+});
+var FILLERS=["also","ja","und","ah","ahm","so","na","halt","eben","mal","okay"];
+function stripFillers(t){var w=norm(t).split(" ");
+  while(w.length>2&&FILLERS.indexOf(w[0])>=0)w.shift();return w.join(" ");}
+function cacheGet(from,to,text){
+  return cache.get(from+">"+to+"|"+norm(text))||
+         cache.get(from+">"+to+"|"+stripFillers(text))||null;
+}
+function cacheSet(from,to,text,val){
+  if(cache.size>8000){ /* keep the built-in cache, drop only session entries */
+    cache.clear();
+    Object.keys(KNOWN).forEach(function(k){cache.set("de>fa|"+norm(k),KNOWN[k]);});
+    Object.keys(CACHE_DE_FA).forEach(function(k){cache.set("de>fa|"+norm(k),CACHE_DE_FA[k]);});
+    PHRASES.forEach(function(ph){cache.set("de>fa|"+norm(ph[2]),ph[1]);cache.set("fa>de|"+norm(ph[1]),ph[2]);});
+    PREFIXES=null;
+  }
+  cache.set(from+">"+to+"|"+norm(text),val);
+}
+/* Instant hit while a sentence is still being spoken: longest known phrase
+   that starts the sentence, or sits inside it. Index built once, longest
+   first, so the first start-match is the best one. */
+var PREFIXES=null;
+function buildPrefixes(){
+  PREFIXES=[];
+  cache.forEach(function(v,k){
+    if(k.indexOf("de>fa|")!==0)return;
+    var key=k.slice(6);
+    if(key.length>=10)PREFIXES.push([key,v]);
+  });
+  PREFIXES.sort(function(a,b){return b[0].length-a[0].length;});
+}
+function prefixHit(text){
+  if(!PREFIXES)buildPrefixes();
+  var t=stripFillers(text),contained=null;
+  for(var i=0;i<PREFIXES.length;i++){
+    var key=PREFIXES[i][0];
+    if(t.indexOf(key)===0&&t.length>key.length)return {key:key,val:PREFIXES[i][1]};
+    if(!contained&&key.length>=12&&t.indexOf(" "+key)>=0)contained={key:key,val:PREFIXES[i][1]};
+  }
+  return contained;
+}
+/* Hearing accuracy: of the recogniser's alternatives, prefer the confident
+   one, but let a known cached phrase or work vocabulary break near-ties
+   (Übergabe over "über Gabe", Bewohner over a look-alike). */
+var DOMAIN_WORDS=["bewohner","ubergabe","medikament","schicht","bericht","rollstuhl",
+  "blutdruck","krankenwagen","dienstplan","pflege","arzt","familie","toilette","notfall"];
+function pickAlt(result){
+  var best=result[0],bestScore=-1;
+  for(var i=0;i<result.length;i++){
+    var alt=result[i],t=norm(alt.transcript),words=t?t.split(" "):[];
+    var score=(alt.confidence||0.5);
+    if(cacheGet("de","fa",alt.transcript))score+=0.25;
+    var bonus=0;
+    DOMAIN_WORDS.forEach(function(w){if(t.indexOf(w)>=0)bonus+=0.04;});
+    score+=Math.min(bonus,0.12);
+    if(words.length){
+      var known=0;
+      words.forEach(function(w){if(GLOSS[w])known++;});
+      score+=(known/words.length)*0.12; /* real German words beat look-alikes */
+      if(words.length>=2)score+=0.02;
+      var seen={},rep=0;
+      words.forEach(function(w){seen[w]=(seen[w]||0)+1;if(seen[w]>=3)rep=1;});
+      if(rep)score-=0.1; /* recogniser stutter */
+    }
+    if(/\d/.test(alt.transcript))score+=0.03; /* numbers matter at work */
+    if(score>bestScore){bestScore=score;best=alt;}
+  }
+  return best;
+}
+function glossGuess(text){
+  var words=norm(text).split(" "),out=[],hit=0;
+  words.forEach(function(w){if(GLOSS[w]){out.push(GLOSS[w]);hit++;}});
+  return hit>=Math.max(1,Math.ceil(words.length/3))?out.join(" "):null;
+}
+function fetchJSON(url,opts,reg){
+  return new Promise(function(resolve,reject){
+    var ctrl=("AbortController" in window)?new AbortController():null;
+    opts=opts||{}; if(ctrl){opts.signal=ctrl.signal;if(reg)reg(ctrl);}
+    opts.priority="high";
+    fetch(url,opts).then(function(r){
+      if(!r.ok){var e=new Error("http "+r.status);e.status=r.status;throw e;}
+      return r.json();
+    }).then(resolve,reject);
+  });
+}
+function validTrans(s,src,to){
+  if(!s||typeof s!=="string")return null;
+  s=s.trim();
+  if(!s||s.length>src.length*4+120)return null;
+  if(/MYMEMORY WARNING|QUERY LENGTH|INVALID|error|<!doctype|<html/i.test(s))return null;
+  if(norm(s)===norm(src))return null;
+  if(to==="fa"&&!/[\u0600-\u06FF]/.test(s))return null; /* must really be Persian */
+  if(to==="de"&&(!/[A-Za-zÄÖÜäöüß]/.test(s)||/[\u0600-\u06FF]/.test(s)))return null;
+  return s;
+}
+/* ---------- 10 free engines, automatic rotation ----------
+   No key and no choice for the user: the app measures every engine's
+   speed and health, always starts with the best one, hedges to the next
+   if it is slow, skips it for a while if it fails or runs out of quota,
+   and lets a high-quality engine win over a merely fast weak one. */
+function lingvaFn(host){return function(q,from,to,reg){
+  return fetchJSON(host+"/api/v1/"+from+"/"+to+"/"+encodeURIComponent(q),null,reg)
+    .then(function(d){return d?d.translation:null;});};}
+function libreFn(host){return function(q,from,to,reg){
+  return fetchJSON(host+"/translate",{method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({q:q,source:from,target:to,format:"text"})},reg)
+    .then(function(d){return d?d.translatedText:null;});};}
+var ENGINES=[
+ {name:"گوگل ۱",quality:100,ewma:450,fn:function(q,from,to,reg){
+   return fetchJSON("https://translate.googleapis.com/translate_a/single?client=gtx&sl="+from+"&tl="+to+"&dt=t&q="+encodeURIComponent(q),null,reg)
+     .then(function(d){return d&&d[0]?d[0].map(function(x){return x[0];}).join(""):null;});}},
+ {name:"گوگل ۲",quality:98,ewma:520,fn:function(q,from,to,reg){
+   return fetchJSON("https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl="+from+"&tl="+to+"&q="+encodeURIComponent(q),null,reg)
+     .then(function(d){
+       if(!d)return null;
+       if(typeof d[0]==="string")return d.join(" ");
+       if(d[0])return d.map(function(x){return x[0];}).join("");
+       return null;});}},
+ {name:"گوگل ۳",quality:98,ewma:560,fn:function(q,from,to,reg){
+   return fetchJSON("https://translate.googleapis.com/translate_a/single?client=dict-chrome-ex&sl="+from+"&tl="+to+"&dt=t&q="+encodeURIComponent(q),null,reg)
+     .then(function(d){return d&&d[0]?d[0].map(function(x){return x[0];}).join(""):null;});}},
+ {name:"لینگوا ۱",quality:95,ewma:950,fn:lingvaFn("https://lingva.lunar.icu")},
+ {name:"لینگوا ۲",quality:95,ewma:1000,fn:lingvaFn("https://translate.plausibility.cloud")},
+ {name:"لینگوا ۳",quality:95,ewma:1050,fn:lingvaFn("https://lingva.ml")},
+ {name:"مای‌مموری",quality:82,ewma:850,fn:function(q,from,to,reg){
+   return fetchJSON("https://api.mymemory.translated.net/get?q="+encodeURIComponent(q)+"&langpair="+from+"|"+to,null,reg)
+     .then(function(d){
+       if(!d||d.quotaFinished||(d.responseStatus&&+d.responseStatus>=400))return null;
+       return d.responseData?d.responseData.translatedText:null;});}},
+ {name:"لیبره ۱",quality:72,ewma:1500,fn:libreFn("https://translate.argosopentech.com")},
+ {name:"لیبره ۲",quality:72,ewma:1600,fn:libreFn("https://translate.adminforge.de")},
+ {name:"لیبره ۳",quality:72,ewma:1700,fn:libreFn("https://lt.vern.cc")}
+];
+ENGINES.forEach(function(e){e.failStreak=0;e.cooldownUntil=0;});
+function engineKey(e,now){
+  var k=e.ewma*0.6-e.quality*4+e.failStreak*250;
+  if(e.cooldownUntil>now)k+=100000+(e.cooldownUntil-now)/1000;
+  return k;
+}
+function engineOrder(){
+  var now=Date.now();
+  return ENGINES.slice().sort(function(a,b){return engineKey(a,now)-engineKey(b,now);});
+}
+function engineOk(e,ms){
+  e.failStreak=0;e.cooldownUntil=0;
+  e.ewma=Math.round(e.ewma*0.65+ms*0.35);
+}
+function engineFail(e,hard){
+  e.failStreak++;
+  var base=hard?6000:2500;
+  e.cooldownUntil=Date.now()+Math.min(90000,base*Math.pow(2,Math.min(e.failStreak-1,4)));
+  e.ewma=Math.min(4000,e.ewma+250);
+}
+function makeToken(){return {cancelled:false,ctrls:[]};}
+function cancelToken(t){
+  if(!t)return;t.cancelled=true;
+  t.ctrls.forEach(function(c){try{c.abort();}catch(e){}});
+  t.ctrls=[];
+}
+var inflight=new Map();
+function translate(q,from,to,opts){
+  q=(q||"").trim(); if(!q)return Promise.resolve(null);
+  opts=opts||{};
+  var hit=cacheGet(from,to,q);
+  if(hit)return Promise.resolve({text:hit,engine:"حافظه فوری",ms:0});
+  if(opts.token&&opts.token.cancelled)return Promise.resolve(null);
+  /* long text: split into sentences and translate them in parallel */
+  if(q.length>170){
+    var parts=(q.match(/[^.!?؟\n]+[.!?؟]?/g)||[]).map(function(x){return x.trim();})
+      .filter(function(x){return x.length>0;});
+    if(parts.length>1){
+      var t0=performance.now();
+      return Promise.all(parts.map(function(part){
+        return translate(part,from,to,{partial:opts.partial});
+      })).then(function(results){
+        var allOk=results.every(function(r){return !!r;});
+        var text=results.map(function(r,i){return r?r.text:parts[i];}).join(" ");
+        if(allOk)cacheSet(from,to,q,text);
+        return {text:text,engine:"۱۰ موتور",ms:Math.round(performance.now()-t0)};
+      });
+    }
+  }
+  var key=from+">"+to+"|"+norm(q);
+  if(!opts.token&&inflight.has(key))return inflight.get(key);
+  var promise=raceTranslate(q,from,to,opts);
+  if(!opts.token){
+    inflight.set(key,promise);
+    promise.then(function(){inflight.delete(key);},function(){inflight.delete(key);});
+  }
+  return promise;
+}
+function raceTranslate(q,from,to,opts){
+  return new Promise(function(resolve){
+    var t0=performance.now(),order=engineOrder(),idx=0,pending=0;
+    var done=false,best=null,attempts=[];
+    var hedgeTimer=null,graceTimer=null,deadlineTimer=null;
+    var hedgeDelays=opts.partial
+      ?[0,300,650,1050,1500,2050,2700,3500,4400,5400]
+      :[0,350,750,1200,1750,2400,3200,4200,5300,6500];
+    var attemptTimeout=opts.partial?2400:3800;
+    function abortAttempt(a){a.ctrls.forEach(function(c){try{c.abort();}catch(e){}});}
+    function finish(res){
+      if(done)return;done=true;
+      clearTimeout(hedgeTimer);clearTimeout(graceTimer);clearTimeout(deadlineTimer);
+      attempts.forEach(function(a){clearTimeout(a.timer);if(!a.settled)abortAttempt(a);});
+      if(res){
+        cacheSet(from,to,q,res.text);
+        var pill=$("enginePill");
+        if(pill)pill.textContent=res.engine+" · از ۱۰ موتور";
+      }
+      resolve(res);
+    }
+    function scheduleHedge(delay){
+      clearTimeout(hedgeTimer);
+      if(done||idx>=order.length)return;
+      var wait=delay!=null?delay:Math.max(0,hedgeDelays[idx]-(performance.now()-t0));
+      hedgeTimer=setTimeout(startNext,wait);
+    }
+    function afterFail(){
+      if(done)return;
+      if(idx<order.length){clearTimeout(hedgeTimer);startNext();}
+      else if(pending===0)finish(best);
+    }
+    function startNext(){
+      if(done||idx>=order.length)return;
+      var eng=order[idx++],aT0=performance.now();
+      var attempt={eng:eng,ctrls:[],settled:false,timer:null};
+      attempts.push(attempt);pending++;
+      attempt.timer=setTimeout(function(){
+        if(attempt.settled||done)return;
+        attempt.settled=true;pending--;abortAttempt(attempt);
+        engineFail(eng,true);afterFail();
+      },attemptTimeout);
+      var reg=function(c){
+        attempt.ctrls.push(c);
+        if(opts.token)opts.token.ctrls.push(c);
+      };
+      eng.fn(q,from,to,reg).then(function(raw){
+        if(attempt.settled||done)return;
+        attempt.settled=true;clearTimeout(attempt.timer);pending--;
+        var v=validTrans(raw,q,to);
+        if(!v){engineFail(eng,false);afterFail();return;}
+        engineOk(eng,Math.round(performance.now()-aT0));
+        var res={text:v,engine:eng.name,quality:eng.quality,
+                 ms:Math.round(performance.now()-t0)};
+        if(eng.quality>=92){finish(res);return;} /* best quality: take it now */
+        if(!best||eng.quality>best.quality)best=res;
+        /* weaker engine answered first: brief grace for a better one */
+        var betterPending=attempts.some(function(a){
+              return !a.settled&&a.eng.quality>best.quality;})||
+            order.slice(idx).some(function(e){
+              return e.quality>best.quality&&e.cooldownUntil<=Date.now();});
+        if(!betterPending){finish(best);return;}
+        if(!graceTimer)
+          graceTimer=setTimeout(function(){finish(best);},opts.partial?180:300);
+        scheduleHedge(120);
+      },function(err){
+        if(attempt.settled||done)return;
+        attempt.settled=true;clearTimeout(attempt.timer);pending--;
+        if(opts.token&&opts.token.cancelled){finish(null);return;}
+        engineFail(eng,!(err&&err.status===400));
+        afterFail();
+      });
+      scheduleHedge();
+    }
+    deadlineTimer=setTimeout(function(){finish(best);},opts.partial?3200:8000);
+    startNext();
+  });
+}
+
+/* ---------- Speech out (German) ---------- */
+var deVoice=null;
+function pickVoice(){try{var vs=speechSynthesis.getVoices();
+  deVoice=vs.filter(function(v){return /^de/i.test(v.lang);})[0]||null;}catch(e){}}
+if("speechSynthesis" in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
+function speak(text,lang){
+  if(!("speechSynthesis" in window)){toast("خواندن صدا تو این مرورگر نیست");return;}
+  try{speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(text);u.lang=lang||"de-DE";u.rate=.92;
+    if(deVoice&&(lang||"de-DE").indexOf("de")===0)u.voice=deVoice;
+    speechSynthesis.speak(u);}catch(e){}
+}
+function copyText(t,msg){
+  function done(){toast(msg||"کپی شد");}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).then(done,function(){fallback();});
+  }else fallback();
+  function fallback(){var ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";
+    document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done();}catch(e){toast("کپی نشد");}
+    document.body.removeChild(ta);}
+}
+
+/* ---------- Live pipeline ---------- */
+var seq=0,lastSentGlass=0,latSamples=[];
+function setLatency(ms){
+  if(ms==null)return;
+  latSamples.push(ms);if(latSamples.length>12)latSamples.shift();
+  var avg=Math.round(latSamples.reduce(function(a,b){return a+b;},0)/latSamples.length);
+  $("latency").textContent=avg+"ms";
+}
+function renderReplies(list){
+  var box=$("replies");box.innerHTML="";
+  list.forEach(function(r){
+    var card=document.createElement("div");card.className="reply";
+    var de=document.createElement("div");de.className="de";de.textContent=r[0];
+    var fa=document.createElement("div");fa.className="fa";fa.textContent=r[1];
+    var acts=document.createElement("div");acts.className="acts";
+    var b1=document.createElement("button");b1.className="chipbtn primary";b1.textContent="بلند بخون";
+    b1.onclick=function(){speak(r[0]);sendToGlasses(currentFa,r[0]);};
+    var b2=document.createElement("button");b2.className="chipbtn";b2.textContent="کپی";
+    b2.onclick=function(){copyText(r[0],"جواب آلمانی کپی شد");};
+    acts.appendChild(b1);acts.appendChild(b2);
+    card.appendChild(de);card.appendChild(fa);card.appendChild(acts);
+    box.appendChild(card);
+  });
+}
+var currentFa="",currentDe="",currentReply="";
+function showLive(de,fa,isPartial,engine){
+  currentDe=de;currentFa=fa;
+  $("heard").innerHTML="";
+  var span=document.createElement("span");span.className=isPartial?"live":"";span.textContent=de;
+  $("heard").appendChild(span);
+  var sub=$("subtitle");sub.textContent=fa;sub.classList.toggle("partial",!!isPartial);
+  $("liveHint").textContent=engine?("موتور: "+engine+(isPartial?" · در حال شنیدن…":"")):"";
+}
+var partialTimer=null,lastPartial="",partialToken=null;
+function handleGerman(text,isFinal){
+  text=(text||"").trim();if(!text)return;
+  var mySeq=++seq,t0=performance.now();
+  /* instant paths first */
+  var hit=cacheGet("de","fa",text);
+  if(hit){
+    showLive(text,hit,!isFinal,"حافظه فوری");setLatency(0);
+    if(isFinal)finishSentence(text,hit);else maybeSendPartial(hit);
+    return;
+  }
+  if(!isFinal){
+    var pre=prefixHit(text),guess=pre?pre.val:glossGuess(text);
+    if(guess){var sub=$("subtitle");
+      $("heard").innerHTML="";var s=document.createElement("span");s.className="live";s.textContent=text;$("heard").appendChild(s);
+      sub.innerHTML="";var g=document.createElement("span");g.className="guess";g.textContent=guess+" …";sub.appendChild(g);
+      sub.classList.add("partial");maybeSendPartial(guess);}
+    /* debounce network for partials, but keep it tight */
+    if(text===lastPartial)return;lastPartial=text;
+    clearTimeout(partialTimer);
+    partialTimer=setTimeout(function(){runTranslate(text,false,mySeq,t0);},40);
+  }else{
+    clearTimeout(partialTimer);lastPartial="";
+    runTranslate(text,true,mySeq,t0);
+  }
+}
+function runTranslate(text,isFinal,mySeq,t0){
+  cancelToken(partialToken);partialToken=null;
+  var token=isFinal?null:makeToken();
+  if(token)partialToken=token;
+  translate(text,"de","fa",{partial:!isFinal,token:token}).then(function(res){
+    if(mySeq<seq-2&&!isFinal)return; /* stale partial */
+    if(!res){
+      if(isFinal){showLive(text,"ترجمه نیامد — اینترنت رو چک کن و دوباره بگو.",false,"");
+        renderReplies(suggestReplies(text));}
+      return;
+    }
+    setLatency(Math.round(performance.now()-t0));
+    showLive(text,res.text,!isFinal,res.engine);
+    if(isFinal)finishSentence(text,res.text);else maybeSendPartial(res.text);
+  });
+}
+function finishSentence(de,fa){
+  var reps=suggestReplies(de);
+  currentReply=reps[0][0];
+  renderReplies(reps);
+  sendToGlasses(fa,currentReply,false,{de:de,replies:reps});
+}
+function maybeSendPartial(fa){
+  var now=Date.now();
+  if(now-lastSentGlass<350)return;lastSentGlass=now;
+  sendToGlasses(fa,currentReply,true,{de:currentDe});
+}
+renderReplies(GENERIC_REPLIES);
+
+/* typed German */
+function submitTyped(){
+  var v=$("typeDe").value.trim();if(!v)return;
+  $("typeDe").value="";handleGerman(v,true);
+}
+$("typeGo").onclick=submitTyped;
+$("typeDe").addEventListener("keydown",function(e){if(e.key==="Enter")submitTyped();});
+$("typeDe").addEventListener("input",function(){
+  var v=$("typeDe").value.trim();
+  if(v.length>=4)handleGerman(v,false);
+});
+
+/* ---------- Mic (German speech recognition) ---------- */
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+var recog=null,listening=false,wantListen=false;
+var wave=$("wave");
+for(var wi=0;wi<22;wi++){var bar=document.createElement("i");bar.style.animationDelay=(wi*0.045)+"s";wave.appendChild(bar);}
+function setMicUI(on){
+  $("micBtn").classList.toggle("listening",on);
+  wave.classList.toggle("listening-wave",on);
+  $("micState").textContent=on?"دارم گوش می‌دم… آلمانی حرف بزن":"برای شنیدن آلمانی بزن";
+  $("netDot").classList.toggle("on",on);
+  $("netState").textContent=on?"زنده":"آماده";
+}
+function startRecog(){
+  if(!SR){
+    $("micHint").innerHTML="<span class='err'>میکروفون گفتار تو این مرورگر فعال نیست.</span> جمله آلمانی رو تایپ کن؛ یا صفحه رو تو سافاری باز کن و اجازه میکروفون بده.";
+    toast("تشخیص گفتار در دسترس نیست");return;
+  }
+  recog=new SR();
+  recog.lang="de-DE";recog.interimResults=true;recog.continuous=true;recog.maxAlternatives=5;
+  recog.onresult=function(ev){
+    var interim="",final="";
+    for(var i=ev.resultIndex;i<ev.results.length;i++){
+      var r=ev.results[i];
+      if(r.isFinal)final+=pickAlt(r).transcript;else interim+=pickAlt(r).transcript;
+    }
+    if(interim)handleGerman(interim,false);
+    if(final)handleGerman(final,true);
+  };
+  recog.onerror=function(ev){
+    if(ev.error==="not-allowed"||ev.error==="service-not-allowed"){
+      wantListen=false;listening=false;setMicUI(false);
+      $("micHint").innerHTML="<span class='err'>اجازه میکروفون داده نشد.</span> تو تنظیمات سافاری برای این سایت میکروفون رو Allow کن.";
+    }
+    /* no-speech / aborted: onend will restart if wanted */
+  };
+  recog.onend=function(){
+    listening=false;
+    if(wantListen){setTimeout(function(){if(wantListen){try{recog.start();listening=true;}catch(e){startRecog();}}},180);}
+    else setMicUI(false);
+  };
+  try{recog.start();listening=true;setMicUI(true);}catch(e){/* already running */}
+}
+$("micBtn").onclick=function(){
+  if(wantListen){wantListen=false;try{recog&&recog.stop();}catch(e){}setMicUI(false);}
+  else{wantListen=true;startRecog();}
+};
+
+/* ---------- Tabs ---------- */
+document.querySelectorAll(".tabs button").forEach(function(b){
+  b.onclick=function(){
+    document.querySelectorAll(".tabs button").forEach(function(x){x.classList.remove("active");});
+    document.querySelectorAll(".panel").forEach(function(x){x.classList.remove("active");});
+    b.classList.add("active");$("panel-"+b.dataset.tab).classList.add("active");
+  };
+});
+</script>
+<script>
+"use strict";
+/* ---------- Text / chat ---------- */
+var chatDir="de-fa",chatResult="",chatResultLang="fa";
+function setChatDir(d){
+  chatDir=d;
+  $("dirDeFa").classList.toggle("active",d==="de-fa");
+  $("dirFaDe").classList.toggle("active",d==="fa-de");
+  var inp=$("chatIn");
+  inp.classList.toggle("ltr",d==="de-fa");
+  inp.placeholder=d==="de-fa"?"متن آلمانی رو اینجا بچسبون…":"فارسی بنویس، آلمانی آماده کپی می‌گیری…";
+  $("chatOut").textContent="";$("chatActs").style.display="none";
+}
+$("dirDeFa").onclick=function(){setChatDir("de-fa");};
+$("dirFaDe").onclick=function(){setChatDir("fa-de");};
+setChatDir("de-fa");
+var chatTimer=null;
+$("chatIn").addEventListener("input",function(){
+  clearTimeout(chatTimer);
+  var v=$("chatIn").value.trim();
+  if(v.length>=3)chatTimer=setTimeout(runChat,300);
+});
+var chatSeq=0;
+function runChat(){
+  var v=$("chatIn").value.trim();if(!v)return;
+  var myChatSeq=++chatSeq;
+  var from=chatDir==="de-fa"?"de":"fa",to=chatDir==="de-fa"?"fa":"de";
+  $("chatOut").textContent="در حال ترجمه…";
+  translate(v,from,to).then(function(res){
+    if(myChatSeq!==chatSeq)return;
+    if(!res){$("chatOut").innerHTML="<span class='err'>ترجمه نیامد؛ اینترنت رو چک کن.</span>";return;}
+    chatResult=res.text;chatResultLang=to;
+    var out=$("chatOut");out.textContent=res.text;
+    out.classList.toggle("ltr",to==="de");
+    $("chatActs").style.display="flex";
+    addBubble(v,res.text,from,to);
+    if(to==="fa")sendToGlasses(res.text,currentReply);
+  });
+}
+$("chatGo").onclick=runChat;
+$("chatClear").onclick=function(){$("chatIn").value="";$("chatOut").textContent="";$("chatActs").style.display="none";};
+$("chatPaste").onclick=function(){
+  if(navigator.clipboard&&navigator.clipboard.readText){
+    navigator.clipboard.readText().then(function(t){
+      if(t){$("chatIn").value=t;runChat();}else toast("حافظه خالیه");
+    },function(){toast("اجازه چسبوندن داده نشد؛ دستی بچسبون");$("chatIn").focus();});
+  }else{$("chatIn").focus();toast("دستی بچسبون");}
+};
+$("chatCopy").onclick=function(){if(chatResult)copyText(chatResult,"ترجمه کپی شد — برگردون تو واتس‌اپ");};
+$("chatSpeak").onclick=function(){if(chatResult)speak(chatResult,chatResultLang==="de"?"de-DE":"fa-IR");};
+$("chatToGlass").onclick=function(){
+  if(!chatResult)return;
+  if(chatResultLang==="fa")sendToGlasses(chatResult,currentReply);
+  else sendToGlasses(currentFa||"جواب آماده:",chatResult);
+  toast("فرستاده شد رو عینک");
+};
+function addBubble(src,dst,from,to){
+  var log=$("chatLog");
+  if(log.querySelector(".hint"))log.innerHTML="";
+  var b=document.createElement("div");
+  b.className="bubble "+(from==="fa"?"me":"them");
+  var s=document.createElement("div");s.className="src"+(from==="de"?" ltr":"");s.textContent=src;
+  var d=document.createElement("div");d.className="dst"+(to==="de"?" ltr":"");d.textContent=dst;
+  b.appendChild(s);b.appendChild(d);
+  d.title="بزن تا کپی بشه";
+  d.style.cursor="pointer";
+  d.onclick=function(){copyText(dst,"کپی شد");};
+  log.insertBefore(b,log.firstChild);
+  while(log.children.length>30)log.removeChild(log.lastChild);
+}
+
+/* ---------- Phrases ---------- */
+var cats=["همه"],seenCat={};
+PHRASES.forEach(function(p){if(!seenCat[p[0]]){seenCat[p[0]]=1;cats.push(p[0]);}});
+var activeCat="همه";
+function renderCats(){
+  var box=$("cats");box.innerHTML="";
+  cats.forEach(function(c){
+    var b=document.createElement("button");b.textContent=c;
+    if(c===activeCat)b.classList.add("active");
+    b.onclick=function(){activeCat=c;renderCats();renderPhrases();};
+    box.appendChild(b);
+  });
+}
+function renderPhrases(){
+  var grid=$("phraseGrid");grid.innerHTML="";
+  PHRASES.filter(function(p){return activeCat==="همه"||p[0]===activeCat;}).forEach(function(p){
+    var card=document.createElement("button");card.className="phrase";
+    var fa=document.createElement("span");fa.className="fa";fa.textContent=p[1];
+    var de=document.createElement("span");de.className="de";de.textContent=p[2];
+    card.appendChild(fa);card.appendChild(de);
+    card.onclick=function(){speak(p[2]);copyText(p[2],"آلمانی کپی شد");sendToGlasses(p[1],p[2]);};
+    grid.appendChild(card);
+  });
+}
+renderCats();renderPhrases();
+
+/* ---------- Pairing phone <-> glasses ----------
+   Public MQTT relay over secure WebSocket; topic carries the 4-digit code.
+   Only subtitle text is sent. BroadcastChannel covers same-device tabs. */
+var BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081/mqtt"];
+var pairCode="",pairSecret="",pairTopic="",mqttClient=null,mqttBrokerIdx=0,bc=null;
+try{bc=new BroadcastChannel("mtrjm-glasses");}catch(e){}
+function randHex(n){var a=new Uint8Array(n);crypto.getRandomValues(a);
+  return Array.prototype.map.call(a,function(b){return ("0"+b.toString(16)).slice(-2);}).join("");}
+function b64(buf){var s="";new Uint8Array(buf).forEach(function(b){s+=String.fromCharCode(b);});return btoa(s);}
+function unb64(s){var bin=atob(s),a=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a;}
+function deriveKey(secret){
+  return crypto.subtle.digest("SHA-256",new TextEncoder().encode("mtrjm:"+secret))
+    .then(function(h){return crypto.subtle.importKey("raw",h,{name:"AES-GCM"},false,["encrypt","decrypt"]);});
+}
+function topicForSecret(secret){
+  return crypto.subtle.digest("SHA-256",new TextEncoder().encode("topic:"+secret))
+    .then(function(h){return "mtrjm-zndh-ynkh/"+b64(h).replace(/[^A-Za-z0-9]/g,"").slice(0,28)+"/s";});
+}
+function encryptMsg(msg){
+  var iv=crypto.getRandomValues(new Uint8Array(12));
+  return deriveKey(pairSecret).then(function(key){
+    return crypto.subtle.encrypt({name:"AES-GCM",iv:iv},key,
+      new TextEncoder().encode(JSON.stringify(msg)));
+  }).then(function(ct){return JSON.stringify({v:1,iv:b64(iv),ct:b64(ct)});});
+}
+function decryptMsg(raw){
+  var env=JSON.parse(raw);
+  if(!env||env.v!==1)return Promise.reject(new Error("bad envelope"));
+  return deriveKey(pairSecret).then(function(key){
+    return crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(env.iv)},key,unb64(env.ct));
+  }).then(function(pt){return JSON.parse(new TextDecoder().decode(pt));});
+}
+function newPairCode(){
+  pairCode=String(Math.floor(1000+Math.random()*9000));
+  pairSecret=randHex(16); /* 128-bit secret, travels only in the glasses URL */
+  $("pairCode").textContent=pairCode;
+  $("glassPill").textContent=pairCode;
+  $("glassSuffix").textContent="?glasses=1&code="+pairCode+"&k="+pairSecret;
+  topicForSecret(pairSecret).then(function(t){pairTopic=t;connectRelay(false);});
+}
+function connectRelay(isGlasses){
+  if(typeof mqtt==="undefined"||!pairTopic){setGlassState("رله در دسترس نیست");return;}
+  if(mqttClient){try{mqttClient.end(true);}catch(e){}mqttClient=null;}
+  var broker=BROKERS[mqttBrokerIdx%BROKERS.length];
+  try{
+    mqttClient=mqtt.connect(broker,{connectTimeout:6000,reconnectPeriod:2500,
+      clientId:"mtrjm-"+Math.random().toString(16).slice(2,10),clean:true});
+  }catch(e){return;}
+  mqttClient.on("connect",function(){
+    setGlassState(isGlasses?"وصل شد":"آماده ارسال");
+    if(isGlasses)mqttClient.subscribe(pairTopic,{qos:0});
+  });
+  mqttClient.on("message",function(topic,payload){
+    decryptMsg(payload.toString()).then(showOnGlasses,function(){/* not ours / tampered */});
+  });
+  mqttClient.on("error",function(){
+    mqttBrokerIdx++;
+    setGlassState("در حال وصل شدن…");
+    setTimeout(function(){connectRelay(isGlasses);},1500);
+  });
+  mqttClient.on("offline",function(){setGlassState("قطع — تلاش دوباره");});
+}
+function setGlassState(s){
+  var el=$("glassPill");if(el&&pairCode)el.textContent=pairCode;
+  var gt=$("gConnText"),gd=$("gConnDot");
+  if(gt&&document.body.classList.contains("glasses-mode")){
+    gt.textContent=/وصل|آماده/.test(s)?"گوشی وصل":s;
+    if(gd)gd.classList.toggle("on",/وصل|آماده/.test(s));
+  }
+}
+var msgId=0,lastGlassMsgId=0;
+function sendToGlasses(fa,reply,partial,extra){
+  if(!fa&&!reply)return;
+  var msg={id:Date.now()*10+(++msgId%10),fa:fa||"",reply:reply||"",code:pairCode,partial:!!partial,
+    de:(extra&&extra.de)||"",replies:(extra&&extra.replies)||null};
+  if(bc){try{bc.postMessage(msg);}catch(e){}}
+  if(mqttClient&&mqttClient.connected&&pairTopic&&pairSecret){
+    encryptMsg(msg).then(function(payload){
+      try{mqttClient.publish(pairTopic,payload,{qos:0});}catch(e){}
+    },function(){});
+  }
+}
+$("newCode").onclick=function(){newPairCode();toast("کد جدید ساخته شد؛ رو عینک هم عوضش کن");};
+$("testGlass").onclick=function(){
+  sendToGlasses("تست اتصال: زیرنویس فارسی این‌طوری رو عینک میاد.","Die Kamera ist abgedeckt.");
+  toast("پیام تست فرستاده شد");
+};
+$("copySuffix").onclick=function(){
+  copyText("?glasses=1&code="+pairCode+"&k="+pairSecret,"ادامه آدرس عینک کپی شد");
+};
+$("copyAppName").onclick=function(){copyText("مترجم فارسی","اسم برنامه کپی شد");};
+
+/* ---------- Glasses: one screen, listens and writes everything ----------
+   No menu. On open it starts listening by itself; if the glasses browser
+   needs a gesture first, one pinch on the focused button starts it.
+   Every interim word is written immediately in German, the Persian follows
+   under it and big in the bottom bubble, and finished lines stay on screen.
+   Subtitles from the phone (encrypted relay) are written the same way. */
+var params=new URLSearchParams(location.search);
+var isGlasses=params.get("glasses")==="1"||document.documentElement.dataset.hatchTarget==="display_glasses";
+var gWant=false,gListening=false,gRecog=null,gSeq=0,gPartialTimer=null,gLastPartial="",gRestartDelay=180,gPartialToken=null;
+var gLastResultAt=0,gLastStartTry=0;
+var gLastFinalDe="",gLastFinalAt=0,gLastEntry=null,gHasLine=false;
+
+function gScroll(){var t=$("gTranscript");if(t)t.scrollTop=t.scrollHeight;}
+function setGBubble(fa,partial){
+  if(!fa)return;
+  $("gBubble").classList.toggle("partial",!!partial);
+  var el=$("gFa");el.textContent=fa;
+  el.className="g-fa"+(fa.length>90?" xs":fa.length>45?" sm":"");
+}
+function setGStatus(text,on){
+  $("gLiveState").textContent=text;
+  $("gLiveDot").classList.toggle("on",!!on);
+  $("gWave").classList.toggle("on",!!on);
+}
+function showInterim(de,fa){
+  $("gEmpty").style.display="none";
+  var box=$("gInterim");box.style.display="block";
+  if(de)$("gInterimDe").textContent=de.length>220?"…"+de.slice(-220):de;
+  if(fa){$("gInterimFa").textContent=fa;setGBubble(fa,true);}
+  gScroll();
+}
+function clearInterim(){
+  $("gInterim").style.display="none";
+  $("gInterimDe").textContent="";$("gInterimFa").textContent="";
+}
+function appendFinal(de,fa){
+  $("gEmpty").style.display="none";
+  gHasLine=true;
+  var line=document.createElement("div");line.className="g-line";
+  var deEl=document.createElement("div");deEl.className="g-line-de";deEl.dir="ltr";deEl.textContent=de||"";
+  var faEl=document.createElement("div");faEl.className="g-line-fa";faEl.textContent=fa||"";
+  line.appendChild(deEl);line.appendChild(faEl);
+  var t=$("gTranscript");
+  t.insertBefore(line,$("gInterim"));
+  var lines=t.querySelectorAll(".g-line");
+  for(var i=0;i<lines.length-30;i++)t.removeChild(lines[i]);
+  if(fa)setGBubble(fa,false);
+  gScroll();
+  return {line:line,faEl:faEl};
+}
+function fillFinal(entry,fa,updateBubble){
+  entry.faEl.textContent=fa;
+  if(updateBubble)setGBubble(fa,false);
+  gScroll();
+}
+
+/* heard on the glasses themselves */
+function glassesHandle(de,isFinal){
+  de=(de||"").trim();if(!de)return;
+  var mySeq=++gSeq;
+  if(!isFinal){
+    showInterim(de,null); /* write what is heard right away, before translation */
+    var hitP=cacheGet("de","fa",de);
+    var guess=hitP||(function(){var pre=prefixHit(de);return pre?pre.val:glossGuess(de);})();
+    if(guess)showInterim(de,guess+" …");
+    if(de===gLastPartial)return;gLastPartial=de;
+    clearTimeout(gPartialTimer);
+    gPartialTimer=setTimeout(function(){
+      cancelToken(gPartialToken);
+      var token=makeToken();gPartialToken=token;
+      translate(de,"de","fa",{partial:true,token:token}).then(function(res){
+        if(res&&mySeq===gSeq)showInterim(de,res.text);
+      });
+    },40);
+    return;
+  }
+  clearTimeout(gPartialTimer);gLastPartial="";cancelToken(gPartialToken);gPartialToken=null;
+  var sentences=de.match(/[^.!?]+[.!?]?/g)||[de];
+  if(sentences.length>1){
+    sentences.forEach(function(sent){
+      sent=sent.trim();if(sent)glassesHandle(sent,true);
+    });
+    return;
+  }
+  var now=Date.now();
+  if(de===gLastFinalDe&&now-gLastFinalAt<1500)return; /* recogniser repeat */
+  gLastFinalDe=de;gLastFinalAt=now;
+  var hit=cacheGet("de","fa",de);
+  var entry=appendFinal(de,hit||"");
+  gLastEntry=entry;
+  clearInterim();
+  if(hit)return;
+  translate(de,"de","fa").then(function(res){
+    if(res)fillFinal(entry,res.text,mySeq===gSeq);
+    else fillFinal(entry,"ترجمه نیامد — اینترنت رو چک کن.",mySeq===gSeq);
+  });
+}
+
+/* heard on the phone, sent over the encrypted relay */
+function showOnGlasses(msg){
+  if(!isGlasses||!msg||(pairCode!=="----"&&msg.code!==pairCode))return;
+  if(msg.id&&msg.id<=lastGlassMsgId)return;
+  if(msg.id)lastGlassMsgId=msg.id;
+  setGStatus("از گوشی می‌شنود · آلمانی",true);
+  if(msg.partial){
+    showInterim(msg.de||$("gInterimDe").textContent,msg.fa||null);
+    return;
+  }
+  clearInterim();
+  var de=(msg.de||"").trim();
+  if(de&&de===gLastFinalDe&&gLastEntry){
+    if(msg.fa)fillFinal(gLastEntry,msg.fa,true);
+  }else{
+    if(de){gLastFinalDe=de;gLastFinalAt=Date.now();}
+    gLastEntry=appendFinal(de,msg.fa||"");
+  }
+}
+if(bc)bc.onmessage=function(ev){showOnGlasses(ev.data);};
+
+/* listening on the glasses */
+function glassesMicBlocked(){
+  gWant=false;gListening=false;
+  setGStatus("اجازه میکروفون لازم است",false);
+  if(!gHasLine)setGBubble("اجازه میکروفون رو بده تا خودکار شروع بشه.",false);
+}
+function glassesMicMissing(){
+  gWant=false;gListening=false;
+  setGStatus("از گوشی شروع کن",false);
+  if(!gHasLine)setGBubble("تو گوشی دکمه میکروفون رو بزن؛ هرچی بشنوه اینجا می‌نویسم.",false);
+}
+function startGlassesMic(){
+  var SRg=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SRg){glassesMicMissing();return;}
+  gWant=true;gLastStartTry=Date.now();
+  setGStatus("در حال شنیدن · آلمانی",true);
+  if(!gRecog){
+    try{gRecog=new SRg();}catch(e){glassesMicMissing();return;}
+    gRecog.lang="de-DE";gRecog.interimResults=true;gRecog.continuous=true;gRecog.maxAlternatives=5;
+    gRecog.onstart=function(){
+      gListening=true;gRestartDelay=180;gLastResultAt=Date.now();
+      setGStatus("در حال شنیدن · آلمانی",true);
+      if(!gHasLine)setGBubble("آلمانی حرف بزنید…",true);
+    };
+    gRecog.onresult=function(ev){
+      gLastResultAt=Date.now();
+      var interim="",final="";
+      for(var i=ev.resultIndex;i<ev.results.length;i++){
+        var r=ev.results[i];
+        if(r.isFinal)final+=pickAlt(r).transcript;else interim+=pickAlt(r).transcript;
+      }
+      if(interim)glassesHandle(interim,false);
+      if(final)glassesHandle(final,true);
+    };
+    gRecog.onerror=function(ev){
+      if(ev.error==="not-allowed"||ev.error==="service-not-allowed")glassesMicBlocked();
+      if(ev.error==="network"||ev.error==="audio-capture")gRestartDelay=2500;
+      /* no-speech / aborted / network: onend restarts while wanted */
+    };
+    gRecog.onend=function(){
+      gListening=false;
+      if(gWant)setTimeout(function(){
+        if(gWant){try{gRecog.start();}catch(e){/* restart races are harmless */}}
+      },gRestartDelay);
+      /* not wanted only when blocked: that message stays on screen */
+    };
+  }
+  try{gRecog.start();}catch(e){/* already running */}
+}
+function retryGlassesMic(){
+  if(isGlasses&&!gWant&&!gListening)startGlassesMic();
+}
+document.addEventListener("keydown",retryGlassesMic);
+document.addEventListener("click",retryGlassesMic);
+window.addEventListener("focus",retryGlassesMic);
+window.addEventListener("pageshow",retryGlassesMic);
+document.addEventListener("visibilitychange",function(){
+  if(!document.hidden)retryGlassesMic();
+});
+
+if(isGlasses){
+  document.body.classList.add("glasses-mode");
+  document.title="مترجم فارسی";
+  var codeParam=(params.get("code")||"").replace(/\D/g,"").slice(0,4);
+  var secretParam=(params.get("k")||"").replace(/[^a-fA-F0-9]/g,"");
+  if(secretParam.length>=24){
+    pairCode=codeParam||"----";pairSecret=secretParam;
+    $("gConnPill").style.display="inline-flex";
+    $("gConnText").textContent="گوشی وصل";
+    topicForSecret(pairSecret).then(function(t){pairTopic=t;connectRelay(true);});
+  }
+  $("gLive").focus();
+  startGlassesMic();
+  setInterval(function(){
+    if(!gWant)return;
+    var now=Date.now();
+    if(gListening&&now-gLastResultAt>50000){
+      /* long silence can stall a continuous session: refresh it */
+      gLastResultAt=now;
+      try{if(gRecog)gRecog.stop();}catch(e){}
+    }else if(!gListening&&now-gLastStartTry>6000){
+      startGlassesMic();
+    }
+  },5000); /* automatic like Meta: open it and it is already listening, no button */
+}else{
+  newPairCode();
+}
+</script>
+</body>
+</html>
